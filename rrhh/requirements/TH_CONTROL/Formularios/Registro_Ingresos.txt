@@ -1,0 +1,377 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Registro_Ingresos 
+   Caption         =   "Ingresos"
+   ClientHeight    =   2025
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   6000
+   OleObjectBlob   =   "Registro_Ingresos.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Registro_Ingresos"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+'------------------------------------
+'--- Inicio eventos del formulario
+'------------------------------------
+
+'--- UserForm ---
+    Private Sub UserForm_Initialize()
+        Call Personalizar_RegistroIngresos
+        Call Listas_RegIngresos
+    End Sub
+    
+'--- Eventos BeforeUpdate ---
+    Private Sub Cedula_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Cedula = "" Then
+            Nombre = Clear
+            Pr_Nombre.Visible = True
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                Cedula, _
+                "TB_BasicosEmpleados", _
+                "Nombres", _
+                "Numero_Documento", _
+                nm)
+        
+        If ok Then
+            Cedula = PublicVariants_TempValue
+            Nombre = nm
+            Pr_Nombre.Visible = False
+            FechaIn.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Cedula
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Numero_Documento", _
+                                            "Numero_Documento", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Nombres"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Cedula = ReturnValue
+                Nombre = nm(0)
+                Pr_Nombre.Visible = False
+                FechaIn.SetFocus
+            Else
+                Cedula = Clear
+                Nombre = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub Nombre_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Nombre = "" Then
+            Cedula = Clear
+            Pr_Cedula.Visible = True
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                Nombre, _
+                "TB_BasicosEmpleados", _
+                "Numero_Documento", _
+                "Nombres", _
+                nm)
+        
+        If ok Then
+            Cedula = nm
+            Nombre = PublicVariants_TempValue
+            Pr_Cedula.Visible = False
+            FechaIn.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Nombre
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Nombres", _
+                                            "Nombres", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Numero_Documento"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Cedula = nm(0)
+                Nombre = ReturnValue
+                Pr_Cedula.Visible = False
+                FechaIn.SetFocus
+            Else
+                Cedula = Clear
+                Nombre = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub Cargo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim ok As Boolean
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                Cargo, _
+                "TBcat_Cargos", _
+                "ID", _
+                "Cargo" _
+                )
+        
+        If ok Then
+            Cargo = PublicVariants_TempValue
+            On Error Resume Next
+                Salario.SetFocus
+            On Error GoTo 0
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Cargo
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_Cargos", _
+                                            "Cargo", _
+                                            "Cargo", _
+                                            Array( _
+                                            Array("Cargo", 320)) _
+                                                )
+            If Trim(ReturnValue) <> "" Then
+                Cargo = ReturnValue
+                On Error Resume Next
+                    Salario.SetFocus
+                On Error GoTo 0
+            Else
+                Cargo = Clear
+            End If
+        End If
+    End Sub
+    Private Sub FechaIn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaIn = Funcion_DateBox(FechaIn, exFe)
+        FechaIn.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+
+
+'--- Eventos Exit ---
+    Private Sub regional_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Regional = "" Then Pr_Regional.Visible = True
+    End Sub
+    Private Sub Cargo_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Cargo = "" Then Pr_Cargo.Visible = True
+    End Sub
+    Private Sub Cedula_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Cedula = "" Then Pr_Cedula.Visible = True
+    End Sub
+    Private Sub codventas_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If CodVentas = "" Then Pr_CodVentas.Visible = True
+    End Sub
+    Private Sub Concepto_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Concepto = "" Then Pr_Concepto.Visible = True
+    End Sub
+    Private Sub Empresa_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Empresa = "" Then Pr_Empresa.Visible = True
+    End Sub
+    Private Sub Nombre_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Nombre = "" Then Pr_Nombre.Visible = True
+    End Sub
+    Private Sub Salario_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If Salario = "" Then Pr_Salario.Visible = True
+    End Sub
+    Private Sub FechaIn_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        If FechaIn = "" Then Pr_FechaIn.Visible = True
+    End Sub
+    
+'--- Eventos change ---
+    Private Sub Salario_Change()
+        Salario = Funcion_ValidNumConta(Salario)
+    End Sub
+    Private Sub Cargo_Change()
+        Cargo.BackColor = VBA.RGB(250, 250, 250)
+    End Sub
+    Private Sub Cedula_Change()
+        Cedula = Validacion_SoloNumero(Cedula)
+        If Cedula.Value <> "" Then
+        Cedula.BackColor = VBA.RGB(250, 250, 250)
+        End If
+    End Sub
+    Private Sub Empresa_Change()
+        If Empresa.Value <> "" Then
+            Empresa.BackColor = VBA.RGB(250, 250, 250)
+        End If
+    End Sub
+    Private Sub Nombre_Change()
+        Nombre = UCase(Nombre)
+        If Nombre.Value <> "" Then
+        Nombre.BackColor = VBA.RGB(250, 250, 250)
+        End If
+    End Sub
+    Private Sub Regional_Change()
+        If Regional.Value = "" Then
+            Regional.MatchRequired = False
+         Else
+            Regional.MatchRequired = True
+            Regional.BackColor = VBA.RGB(250, 250, 250)
+        End If
+    End Sub
+    
+'--- Eventos Click ---
+    Private Sub Pr_Cargo_Click()
+        Cargo.SetFocus
+    End Sub
+    Private Sub Pr_Cedula_Click()
+        Cedula.SetFocus
+    End Sub
+    Private Sub Pr_CodVentas_Click()
+        CodVentas.SetFocus
+    End Sub
+    Private Sub Pr_Concepto_Click()
+        Concepto.SetFocus
+    End Sub
+    Private Sub Pr_Empresa_Click()
+        Empresa.SetFocus
+    End Sub
+    Private Sub Pr_FechaIn_Click()
+        FechaIn.SetFocus
+    End Sub
+    Private Sub Pr_Nombre_Click()
+        Nombre.SetFocus
+    End Sub
+    Private Sub Pr_Regional_Click()
+        Regional.SetFocus
+    End Sub
+    Private Sub Pr_Salario_Click()
+        Salario.SetFocus
+    End Sub
+
+'--- Eventos Enter ---
+    Private Sub Cargo_Enter()
+        Pr_Cargo.Visible = False
+    End Sub
+    Private Sub Cedula_Enter()
+        Pr_Cedula.Visible = False
+    End Sub
+    Private Sub codventas_Enter()
+        Pr_CodVentas.Visible = False
+    End Sub
+    Private Sub Concepto_Enter()
+        Pr_Concepto.Visible = False
+    End Sub
+    Private Sub Empresa_Enter()
+        Pr_Empresa.Visible = False
+    End Sub
+    Private Sub Concepto_Change()
+        Concepto = UCase(Concepto)
+    End Sub
+    Private Sub Salario_Enter()
+        Pr_Salario.Visible = False
+    End Sub
+    Private Sub FechaIn_Enter()
+        Pr_FechaIn.Visible = False
+    End Sub
+    Private Sub regional_Enter()
+        Pr_Regional.Visible = False
+    End Sub
+    Private Sub Nombre_Enter()
+        Pr_Nombre.Visible = False
+    End Sub
+
+'--- Botones "cmd" ---
+    Private Sub BtnRegistrar_Click()
+        Dim Match As Boolean
+        Call Vacios_RegIngresos
+            Match = True
+            If PublicVariants_ContadorUniversal > 0 Then Match = False
+            PublicVariants_TipNovedad = "INGRESOS"
+            Call GenerarCodigo_Novedad
+            If Match = True Then
+                Call RegistroIngresos
+                BD_Ingresos.TotalReg = PublicVariants_ContadorUniversal
+            End If
+    End Sub
+    Private Sub Calendar_Click()
+        Dim Fecha As Date
+        Dim TopF As Long, LeftF As Long
+        TopF = Me.Top + (FechaIn.Top + (FechaIn.Height * 2))
+        LeftF = Me.Left + FechaIn.Left
+        Fecha = CalendarForm.GetDate(PositionTop:=TopF, _
+                                                                    PositionLeft:=LeftF, _
+                                                                    HeaderColor:=2317597, _
+                                                                    HeaderFontColor:=vbWhite)
+        If Fecha > 1 / 1 / 2024 Then
+            FechaIn.Value = Fecha
+            Pr_FechaIn.Visible = False
+            Empresa.SetFocus
+        End If
+    End Sub
+    Private Sub BtnEmpleados_Click()
+        Dim ReturnValue  As String
+        Dim nm As Variant
+        
+        Call lkpStandar(Array("Numero de Documento", "Nombres"), 450, 350, 2)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Empleados", _
+                                        "TB_BasicosEmpleados", _
+                                        "Numero_Documento", _
+                                        "Numero_Documento", _
+                                        Array( _
+                                        Array("Numero_Documento", 80), _
+                                        Array("Nombres", 250)), _
+                                        Array("Nombres"), _
+                                        nm)
+                                        
+        If Trim(ReturnValue) <> "" Then
+            Cedula = ReturnValue
+            Nombre = nm(0)
+            
+            Pr_Cedula.Visible = False
+            Pr_Nombre.Visible = False
+            FechaIn.SetFocus
+        End If
+    End Sub
+    Private Sub btn_Cargo_Click()
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Cargos", _
+                                        "Cargo", _
+                                        "Cargo", _
+                                        Array( _
+                                        Array("Cargo", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Cargo = ReturnValue
+            Pr_Cargo.Visible = False
+            On Error Resume Next
+                Salario.SetFocus
+            On Error GoTo 0
+        End If
+    End Sub
+
+'------------------------------------
+'--- Fin eventos del formulario
+'------------------------------------

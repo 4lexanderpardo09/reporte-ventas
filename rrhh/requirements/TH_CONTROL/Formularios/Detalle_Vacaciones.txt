@@ -1,0 +1,411 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Detalle_Vacaciones 
+   Caption         =   "Detalle Vacaciones"
+   ClientHeight    =   5490
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   7428
+   OleObjectBlob   =   "Detalle_Vacaciones.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Detalle_Vacaciones"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Private mRbEmp As String
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+
+    '--- UserForm ---
+    Private Sub UserForm_Initialize()
+        Call InitialParam
+    End Sub
+
+    '--- Eventos Click ---
+    Private Sub btnActualizar_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("VACACIONES", "MODIFICACION", "LIQUIDACION")
+        If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    ' --- Accion
+    Call Registrar_LiquidacionVacaciones
+    Call Cargar_LiquidacionVacaciones("'" & Codigo & "'")
+    'Call FiltrarVacaciones
+Final:
+    End Sub
+    Private Sub BtnEliminar_Click()
+    Dim ColorModificar As Variant
+    ColorModificar = VBA.RGB(255, 255, 255)
+    
+    If BtnEliminar.Caption = "Cancelar" Then
+        Novedad.BackColor = ColorModificar
+        FechaIn.BackColor = ColorModificar
+        FechaFn.BackColor = ColorModificar
+        DiasIn.BackColor = ColorModificar
+        DiasFn.BackColor = ColorModificar
+        Concepto.BackColor = ColorModificar
+        Periodo.BackColor = ColorModificar
+        'Desbloquear
+        FechaIn.Locked = True
+        FechaFn.Locked = True
+        DiasIn.Locked = True
+        DiasFn.Locked = True
+        Concepto.Locked = True
+        Periodo.Locked = True
+        Estado.Value = Clear
+        
+        If PublicVariants_Condicional = "" Then
+            On Error Resume Next
+            Call CancelarMod_Vacaciones
+            On Error GoTo 0
+        End If
+        BtnEliminar.Caption = "Eliminar"
+        PublicVariants_Condicional = ""
+    Else
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("VACACIONES", "ELIMINAR")
+            If Not ActivePerm.ActivoPermiso("ELIMINAR REGISTRO") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+        
+        ' --- Accion
+        Dim Respuesta As VbMsgBoxResult
+        Respuesta = MsgBox("¿Desea eliminar la novedad " & Codigo & "?", vbYesNo + vbQuestion, Codigo)
+            If Respuesta = vbYes Then
+                PublicVariants_TipNovedad = "VACACIONES"
+                Contraseña.Show
+                Unload Me
+            End If
+    End If
+Final:
+    End Sub
+    Private Sub BtnModificar_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("VACACIONES", "MODIFICACION", "BASICOS")
+        If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    ' --- Accion
+    Dim ColorModificar As Variant
+    ColorModificar = VBA.RGB(250, 248, 170)
+    
+    If FechaIn.Locked = True Then
+        'Marcar lo que si se puede modificar
+        DiasIn.BackColor = ColorModificar
+        DiasFn.BackColor = ColorModificar
+        FechaIn.BackColor = ColorModificar
+        FechaFn.BackColor = ColorModificar
+        Concepto.BackColor = ColorModificar
+        Periodo.BackColor = ColorModificar
+        
+        'Desbloquear
+        FechaIn.Locked = False
+        FechaFn.Locked = False
+        Concepto.Locked = False
+        DiasIn.Locked = False
+        DiasFn.Locked = False
+        Periodo.Locked = False
+        
+        BtnEliminar.Caption = "Cancelar"
+        
+    Else
+        Call ModificarVacaciones
+    '    Call FiltrarVacaciones
+        BD_Retiros.TotalReg = PublicVariants_ContadorUniversal
+        PublicVariants_Condicional = "Modificar"
+        Call BtnEliminar_Click
+        PublicVariants_Condicional = ""
+    End If
+    
+Final:
+    End Sub
+    Private Sub FechaActualizar_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        FechaActualizar = Date
+    End Sub
+    Private Sub LB_Auditoria_Click()
+        Call BD_ConectarVacaciones
+        Dim CodNov As String
+        CodNov = "'" & Codigo & "'"
+        Call InitialParam_AudNovedad("BD_Vacaciones", "Auditoria_Vacaciones", CodNov)
+    End Sub
+        Private Sub cmdAdd_Click()
+        cmdAdd.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            catDocLoad
+        cmdAdd.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub dataCatDoc_ItemClick(ByVal Item As MSComctlLib.ListItem)
+        executeLoadDoc dataCatDoc.SelectedItem
+    End Sub
+    Private Sub cmdDelete_Click()
+        cmdDelete.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            If mRbEmp = "" Then defRB Cedula
+            If mRbEmp = "Nothing" Then Exit Sub
+            Call EliminarDocumentosCarpetas(docData, mRbEmp)
+            cmdRefresh_Click
+        cmdDelete.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub cmdRefresh_Click()
+        cmdRefresh.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            LoadDocNovedades Codigo, Cedula, docData, False
+        cmdRefresh.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_DblClick()
+        If docData.SelectedItem Is Nothing Then Exit Sub
+        openDoc docData.SelectedItem.ListSubItems(docData.ColumnHeaders("Ruta_Archivo").Index - 1)
+    End Sub
+    Private Sub cmdPdf_Click()
+        cmdPdf.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            openMasiveDoc
+        cmdPdf.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_ColumnClick(ByVal ColumnHeader As MSComctlLib.ColumnHeader)
+        executeColumnAction ColumnHeader.Key
+    End Sub
+    
+    
+     '--- Eventos change ---
+    Private Sub Concepto_Change()
+    Concepto = UCase(Concepto)
+    If Concepto <> "" Then
+        Concepto.BackColor = VBA.RGB(255, 255, 255)
+    End If
+    End Sub
+    Private Sub Detalle_Change()
+    Detalle = UCase(Detalle)
+    End Sub
+    Private Sub DiasIn_Change()
+    DiasIn = Validacion_SoloNumero(DiasIn)
+    If DiasIn <> "" Then
+        DiasIn.BackColor = VBA.RGB(255, 255, 255)
+    End If
+    End Sub
+    Private Sub DiasFn_Change()
+    DiasFn = Validacion_SoloNumero(DiasFn)
+    If DiasFn <> "" Then
+        DiasFn.BackColor = VBA.RGB(255, 255, 255)
+    End If
+    End Sub
+    Private Sub Novedad_Change()
+        Novedad = UCase(Novedad)
+        If Novedad <> "" Then
+            Novedad.BackColor = VBA.RGB(255, 255, 255)
+        End If
+    End Sub
+    Private Sub Periodo_Change()
+        Periodo = UCase(Periodo)
+        If Periodo <> "" Then
+            Periodo.BackColor = VBA.RGB(255, 255, 255)
+        End If
+    End Sub
+    Private Sub Paginas_Change()
+         If Paginas.Value <> 3 Then executeLoadDoc "Cancelar"
+    End Sub
+    
+    '--- Eventos BeforeUpdate ---
+    Private Sub DiasFn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim valor As Integer
+        Dim Residuo As Integer
+        
+        valor = DiasFn.Value
+        Residuo = 15 - DiasIn
+        
+        If valor > Residuo Then
+            MsgBox "Dias no validos.", vbExclamation, "Validar"
+            DiasFn = "0"
+        End If
+    End Sub
+    Private Sub FechaActualizar_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaActualizar = Funcion_DateBox(FechaActualizar, exFe)
+        FechaActualizar.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+    Private Sub FechaIn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaIn = Funcion_DateBox(FechaIn, exFe)
+        FechaIn.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+    Private Sub FechaFn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaFn = Funcion_DateBox(FechaFn, exFe)
+        FechaFn.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+    Private Sub Novedad_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Novedad = UCase(Novedad)
+    If Novedad <> "" Then
+        Estado.Value = "LIQUIDADO"
+    End If
+    End Sub
+    
+    '--- Eventos Key ---
+    Private Sub docData_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+        If KeyCode = vbKeyReturn Then
+            KeyCode = 0
+            Call docData_DblClick
+        End If
+    End Sub
+    
+'---------------------------------------------------------------
+'--- Fin Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos privados del formulario
+'---------------------------------------------------------------
+Private Sub InitialParam()
+    ' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("VACACIONES", "MODIFICACION", "LIQUIDACION")
+    If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+        Paginas.Pages(1).Visible = False
+    End If
+    Call ParamPermiso("VACACIONES", "DOCUMENTACION")
+    If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+        Paginas.Pages(3).Visible = False
+    End If
+    ' --- Final_Verificar permisos --- '
+    
+    Paginas.Pages(2).Visible = False
+    Paginas.Value = 0
+    PublicVariants_TipNovedad = "VACACIONES"
+    Call Personalizar_DetalleNovedades
+    Call Listas_DetalleVacaciones
+' With Me
+'    .Top = (Application.Height / 2) - (.Height / 2)
+'    .Left = (Application.Width / 2) - (.Width / 2)
+'End With
+End Sub
+    Private Sub catDocLoad()
+        Dim db As New CDataAccess
+        Dim rs As ADODB.Recordset
+        
+        db.Initialize RedDataBase("BD_Catalogos")
+        db.TableName = "TBcat_CategoriaDocumentos"
+        
+        Set rs = db.SelectQuery("Tipo_Novedad", "VACACIONES")
+        
+        With dataCatDoc
+            .SmallIcons = icoList
+            .ColumnHeaders.Clear
+            .ColumnHeaders.Add , "Categoria", "Categoria", .Width
+            .ListItems.Clear
+            Do Until rs.EOF
+                .ListItems.Add Text:=rs.Fields("Categoria_Documento"), SmallIcon:="PDF"
+                rs.MoveNext
+            Loop
+                .ListItems.Add Key:="Cancelar", Text:="Cancelar"
+                .ListItems("Cancelar").ForeColor = 5188334
+                .ListItems("Cancelar").Bold = True
+                .Top = (frm_cmdActionDoc.Top - .Height) + 6
+                .Left = cmdAdd.Left - (.Width / 2)
+                .Visible = True
+                frmdataCatDoc.Visible = True
+        End With
+    End Sub
+    Private Sub executeLoadDoc(ByVal Key As String)
+        Select Case Key
+            Case "Cancelar"
+                GoTo Final
+            Case Else
+                importDocNovedad "VACACIONES", Cedula, Codigo, Key, "ED20261.0", True, , False
+                cmdRefresh_Click
+        End Select
+    
+Final:
+        dataCatDoc.Visible = False
+        frmdataCatDoc.Visible = False
+    End Sub
+    Private Sub openDoc(ByVal rtaBdoc As String)
+        Dim db As New CDataAccess
+        Dim rutacompleata As String, rutaemp As String
+        
+        If mRbEmp = "" Then defRB Cedula
+        If mRbEmp = "Nothing" Then Exit Sub
+
+        rutacompleata = mRbEmp & rtaBdoc
+
+    ' --- Verificar que exista la ruta
+        If Dir(rutacompleata) = "" Then
+                MsgBox "El archivo no existe: " & ruta, vbCritical
+                Exit Sub
+        End If
+    
+    ' --- Abrir archivo
+        Shell "explorer.exe """ & rutacompleata & """", vbNormalFocus
+    End Sub
+    
+    Private Sub defRB(ByVal nDoc As String)
+        mRbEmp = CDA_BuscarValores("BD_Empleados", _
+                                                                    "TB_SistemaEmpleados", _
+                                                                    nDoc, _
+                                                                    "Numero_Documento", _
+                                                                    "RutaBase_Documentacion")
+        
+        If mRbEmp = "Nothing" Then Exit Sub
+        
+        RedAcCnn
+        mRbEmp = RedAcceso & mRbEmp
+    End Sub
+    
+    Private Sub openMasiveDoc()
+        Dim i As Long
+        Dim rtaDoc As String
+        If docData.ListItems.Count < 0 Then Exit Sub
+        
+        For i = 1 To docData.ListItems.Count
+            If docData.ListItems(i).Checked = True Then
+                rtaDoc = docData.ListItems(i).ListSubItems((docData.ColumnHeaders("Ruta_Archivo").Index) - 1)
+                openDoc rtaDoc
+            End If
+        Next i
+    End Sub
+    
+    Private Sub executeColumnAction(ByVal Key As Variant)
+        With docData
+            Select Case Key
+                Case "Id"
+                    Dim i As Long
+                    Dim tf As Boolean
+                    For i = 1 To .ListItems.Count
+                            If .ListItems(i).Checked = True Then
+                                tf = True
+                                Exit For
+                            End If
+                    Next i
+                    For i = 1 To .ListItems.Count
+                            If tf Then .ListItems(i).Checked = False Else .ListItems(i).Checked = True
+                    Next i
+                Case Else
+                    .SortKey = .ColumnHeaders(Key).Index - 1
+                    If .SortOrder = lvwAscending Then
+                        .SortOrder = lvwDescending
+                    Else
+                        .SortOrder = lvwAscending
+                    End If
+                    .Sorted = True
+            End Select
+        End With
+    End Sub

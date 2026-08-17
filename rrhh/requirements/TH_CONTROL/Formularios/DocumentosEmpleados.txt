@@ -1,0 +1,302 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} DocumentosEmpleados 
+   Caption         =   "Documentación Empleados"
+   ClientHeight    =   8760.001
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   15828
+   OleObjectBlob   =   "DocumentosEmpleados.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "DocumentosEmpleados"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+'-------------------------------------------
+' --- Acciones de botones encabezado
+'-------------------------------------------
+
+Private Sub btnActualizar_Click()
+Call CargarSubCarpetas(ID_Carpeta, Numero_Documento)
+Call CargarDocumentosCarpeta(ID_Carpeta, Numero_Documento)
+Call LoadIcoMenu
+End Sub
+
+Private Sub btnAddDoc_Click()
+If Not ID_Carpeta = "." Then
+    Call AgregarDocumentosCarpetas(Numero_Documento, Nombres, ID_Carpeta, RutaBase, Nombre_Carpeta)
+    btnActualizar_Click
+End If
+End Sub
+
+Private Sub btnAddFolder_Click()
+If ID_Carpeta = "." Then
+    MsgBox "Err. No es podible crear carpetas, fuera de la estructura." & vbCrLf & "Proceso cancelado", vbCritical, "Usuario"
+    Exit Sub
+End If
+Call NewFolder(ID_Carpeta, Numero_Documento, Nombres, RutaBase)
+Call btnActualizar_Click
+End Sub
+Private Sub btnElimDoc_Click()
+Dim ruta As String
+If Datos.SelectedItem.Index < 1 Then
+    MsgBox "Seleccione un archivo.", vbCritical, "Usuario"
+    Exit Sub
+End If
+
+ruta = RutaBase & Datos.ListItems(Datos.SelectedItem.Index).ListSubItems((Datos.ColumnHeaders("Ruta_Archivo").Index) - 1)
+Call EliminarDocumentosCarpetas(Datos, RutaBase)
+btnActualizar_Click
+End Sub
+
+Private Sub btnElimFolder_Click()
+    If Datos.SelectedItem Is Nothing Then Exit Sub
+    
+    Call ElimFolder(Datos.SelectedItem.Key, Numero_Documento, RutaBase)
+    btnActualizar_Click
+    
+End Sub
+Private Sub btnOpenDoc_Click()
+Dim ruta As String
+If Datos.SelectedItem.Index < 1 Then
+    MsgBox "Seleccione un archivo.", vbCritical, "Usuario"
+    Exit Sub
+End If
+
+ruta = RutaBase & Datos.ListItems(Datos.SelectedItem.Index).ListSubItems((Datos.ColumnHeaders("Ruta_Archivo").Index) - 1)
+
+Call AbrirDocumentoCarpetas(ruta)
+End Sub
+
+Private Sub btnVolver_Click()
+If ID_Carpeta = "." Then Exit Sub
+    Dim db As New CDataAccess
+    Dim SQL As String
+    Dim rs As ADODB.Recordset
+    Dim idCpta As String, doc As String, idpad As String, nmpad As String
+    
+    db.Initialize RedDataBase("BD_Empleados")
+    
+    Set rs = New ADODB.Recordset
+    idCpta = "'" & ID_Carpeta & "'"
+    doc = "'" & Numero_Documento & "'"
+    
+    SQL = "SELECT Nombre_Carpeta, ID_Padre  FROM TB_CarpetasEmpleados WHERE Numero_Documento =  " & doc & " AND ID_Carpeta=  " & idCpta
+        Set rs = db.ExecuteSQL(SQL)
+        idpad = rs.Fields("ID_Padre")
+    If Not idpad = "." Then
+            nmpad = rs.Fields("Nombre_Carpeta")
+    Else
+        nmpad = "."
+    End If
+
+    rs.Close
+    Set rs = Nothing
+    db.CloseBD
+    ' ---> Regresar la carpeta
+
+    If idpad = "." Then
+        RutaCompleta = RutaBase
+    Else
+        RutaCompleta = FormarRutaCarpetas(idpad, "ID_Carpeta", "Ruta_Base", "TB_CarpetasEmpleados", RutaBase)
+    End If
+    
+    Call CargarSubCarpetas(idpad, Numero_Documento)
+    Call CargarDocumentosCarpeta(idpad, Numero_Documento)
+    ID_Carpeta = idpad
+    Nombre_Carpeta = nmpad
+End Sub
+
+Private Sub cmdFichaSeleccion_Click()
+Dim ReturnValue  As String
+        Dim datosExtra As Variant
+        Dim bloquear As Boolean
+        
+        Call lkpStandar(Array("Numero de Documento", "Nombres", "Cargo", "Estado"), 450, 512, 4)
+        LookupForm.txtFiltro1 = Numero_Documento
+        LookupForm.txtFiltro1.Locked = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Empleados", _
+                                        "TB_FichasSeleccion", _
+                                        "Numero_Documento", _
+                                        "Numero_Documento", _
+                                        Array( _
+                                        Array("Numero_Documento", 80), _
+                                        Array("Nombres", 180), _
+                                        Array("Cargo", 180), _
+                                        Array("Estado", 50), _
+                                        Array("IdFicha", 0), _
+                                        Array("Fecha_Inicio", 0), _
+                                        Array("Fecha_Fin", 0)), _
+                                        Array("IdFicha", "Fecha_Inicio", "Fecha_Fin", "Estado"), _
+                                        datosExtra _
+                                            )
+
+        If ReturnValue <> "" Then
+            If datosExtra(3) = "En proceso" Then _
+            Ficha_Seleccion.FichaClose = False Else _
+            Ficha_Seleccion.FichaClose = True
+            
+             Ficha_Seleccion.CallFichaSelleccion ReturnValue, datosExtra(0)
+             If datosExtra(2) <> "" Then
+                Ficha_Seleccion.Dias_Transcurridos = "Dias: " & Round(CDate(datosExtra(2)) - CDate(datosExtra(1)), 2)
+            Else
+                Ficha_Seleccion.Dias_Transcurridos = "Dias: " & Round(Now - CDate(datosExtra(1)), 2)
+            End If
+            
+            If datosExtra(3) = "Cerrado" Then bloquear = True Else bloquear = False
+            
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("FICHA_SELECCION", "MODIFICAR", ".")
+            If Not ActivePerm.ActivoPermiso("MODIFICAR ESTADO") Then ' --- Permiso solicitado
+                Ficha_Seleccion.femp_lockedFicha True, Ficha_Seleccion.frmGrid, bloquear
+            Else
+                Ficha_Seleccion.femp_lockedFicha bloquear, Ficha_Seleccion.frmGrid, bloquear
+            End If
+        ' --- Final_Verificar permisos --- '
+            
+        End If
+End Sub
+
+'-------------------------------------------
+' --- Acciones ListView y Tree View
+'-------------------------------------------
+
+Private Sub Datos_Click()
+Dim itm As ListItem
+Dim tpDoc As String
+Dim idCpta As String
+
+If Datos.ListItems.Count = 0 Then Exit Sub
+If Datos.SelectedItem Is Nothing Then Exit Sub
+
+Set itm = Datos.SelectedItem
+
+tpDoc = itm.ListSubItems(Datos.ColumnHeaders("Tipo_Archivo").Index - 1).Text
+
+If tpDoc = "Carpeta" Then
+    idCpta = itm.Key
+    RutaCompleta = FormarRutaCarpetas(Array(idCpta, Numero_Documento), _
+                                                                            Array("ID_Carpeta", _
+                                                                            "Numero_Documento"), _
+                                                                            "Ruta_Base", _
+                                                                            "TB_CarpetasEmpleados", _
+                                                                            RutaBase) & "\"
+Else
+    RutaCompleta = RutaBase & itm.ListSubItems(Datos.ColumnHeaders("Ruta_Archivo").Index - 1).Text
+End If
+
+End Sub
+
+
+' --> Achivos de Carpeta desde el Grid
+Private Sub Datos_DblClick()
+    
+    If Datos.SelectedItem Is Nothing Then
+        Exit Sub
+    End If
+    Select Case Datos.SelectedItem.ListSubItems(Datos.ColumnHeaders("Tipo_Archivo").Index - 1)
+        Case "Carpeta"
+                Dim idCpta As String, nmCarpeta As String
+
+                idCpta = Datos.SelectedItem.Key
+                nmCarpeta = Datos.SelectedItem.ListSubItems(Datos.ColumnHeaders("Nombre_Archivo").Index - 1)
+                
+                Call CargarSubCarpetas(idCpta, Numero_Documento)
+                Call CargarDocumentosCarpeta(idCpta, Numero_Documento)
+                ID_Carpeta = idCpta
+                Nombre_Carpeta = nmCarpeta
+        Case Else
+            Call btnOpenDoc_Click
+    End Select
+End Sub
+
+
+Private Sub Datos_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        Call Datos_DblClick
+    End If
+
+End Sub
+
+
+Private Sub Menu_DblClick()
+    If Not Menu.SelectedItem.Index > 0 Then
+        Exit Sub
+    End If
+    
+    Dim idCpta As String, nmCarpeta As String
+
+    idCpta = Menu.SelectedItem.Key
+    nmCarpeta = Menu.SelectedItem
+    
+    RutaCompleta = FormarRutaCarpetas(idCpta, "ID_Carpeta", "Ruta_Base", "TB_CarpetasEmpleados", RutaBase)
+    Call CargarSubCarpetas(idCpta, Numero_Documento)
+    Call CargarDocumentosCarpeta(idCpta, Numero_Documento)
+    ID_Carpeta = idCpta
+    Nombre_Carpeta = nmCarpeta
+End Sub
+
+'-------------------------------------------
+' --- Procedimientos del Formulario
+'-------------------------------------------
+Private Sub UserForm_Initialize()
+Call InitialParam
+End Sub
+Private Sub UserForm_Activate()
+Call btnActualizar_Click
+APIWindowsShow Me
+APIWindowResizable Me
+End Sub
+Private Sub UserForm_Resize()
+    RezisebleForm
+End Sub
+
+
+'-------------------------------------------
+' --- Procedimientos adicionales
+'-------------------------------------------
+Private Sub InitialParam()
+    ' ---> Cargar Iconos
+    Call CargarIconosDesdeRuta(Me.ListaIconos, RedImageBase("IC_Empleados") & "\", 25, 25, ".jpg")
+    Set Datos.SmallIcons = ListaIconos
+    Set Menu.ImageList = ListaIconos
+    
+    ' ---> Cargar modelo y carpetas
+    Call ModeloDocEmpleados
+    Call CargarSubCarpetas(".", Numero_Documento)
+    
+    With Datos
+        .Gridlines = False
+        .ColumnHeaders("Id").Width = 15
+        .ColumnHeaders("Id").Text = Clear
+        .ColumnHeaders("Numero_Documento").Width = 0
+        .ColumnHeaders("Nombres").Width = 0
+        .ColumnHeaders("Fecha_Cargue").Width = 100
+        .ColumnHeaders("Nombre_Archivo").Width = 400
+        .ColumnHeaders("Tipo_Archivo").Width = 80
+        .ColumnHeaders("ID_Carpeta").Width = 0
+        .ColumnHeaders("Nombre_Carpeta").Width = 0
+        .ColumnHeaders("Ruta_Archivo").Width = 100
+    End With
+End Sub
+Private Sub LoadIcoMenu()
+Dim Nd As Node
+    For Each Nd In Menu.Nodes
+       Nd.Image = "CARPETA"
+    Next Nd
+End Sub
+
+Private Sub RezisebleForm()
+    frmDocumentos.Height = Me.Height - frmEncabezado.Height
+    frmDocumentos.Width = Me.Width
+    frmEncabezado.Width = Me.Width
+    Datos.Height = frmDocumentos.Height
+    Menu.Height = frmDocumentos.Height
+    Datos.Width = frmDocumentos.Width - Datos.Left
+End Sub
+
+

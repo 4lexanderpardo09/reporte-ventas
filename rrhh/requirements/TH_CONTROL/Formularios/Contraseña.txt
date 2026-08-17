@@ -1,0 +1,61 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Contraseña 
+   ClientHeight    =   1548
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   2256
+   OleObjectBlob   =   "Contraseña.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Contraseña"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Private Sub BtnCancelar_Click()
+    Unload Me
+End Sub
+
+Private Sub BtnDigitar_Click()
+
+If Digitar.Value = PublicVariants_PasswordEliminarNv Then
+
+    Select Case PublicVariants_TipNovedad
+        Case "INCAPACIDAD"
+            Call EliminarIncapacidades
+            
+        Case "INGRESO"
+            Call EliminarIngresos
+            
+        Case "LICENCIA"
+            Call EliminarLicencias
+        
+        Case "RETIRO"
+            Call EliminarRetiros
+            
+        Case "SUSPENSION"
+            Call EliminarSuspensiones
+            
+        Case "VACACIONES"
+            Call EliminarVacaciones
+        
+    End Select
+    
+    Unload Me
+    
+Else
+    MsgBox "Contraseña incorrecta.", vbCritical, "Validar"
+    Digitar.Value = Clear
+    Digitar.SetFocus
+End If
+
+
+End Sub
+
+Private Sub Digitar_Change()
+
+End Sub
+
+Private Sub UserForm_Initialize()
+Personalizar_Contraseña
+End Sub

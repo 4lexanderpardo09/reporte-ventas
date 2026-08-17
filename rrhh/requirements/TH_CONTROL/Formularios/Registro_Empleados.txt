@@ -1,0 +1,1629 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Registro_Empleados 
+   ClientHeight    =   9810.001
+   ClientLeft      =   60
+   ClientTop       =   276
+   ClientWidth     =   12912
+   OleObjectBlob   =   "Registro_Empleados.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Registro_Empleados"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+'-----------------------------------------------
+' --- Accion de Botones Paginas
+'-----------------------------------------------
+Private Sub btnCancelBasicos_Click()
+ btnCancelBasicos.Visible = False
+DoEvents
+    If Status_Basicos = 0 Then
+        ' ---> Cambios de estado
+        Status_Basicos = 1
+        stp = Step.Caption - 1
+        Call ProgressSteps(stp, encStatusProgress)
+        Step.Caption = stp
+        
+        ' ---> Desbloquequear Campos
+        Call BloquearControles(Paginas.Pages("Basicos"), False)
+    End If
+btnCancelBasicos.Visible = True
+DoEvents
+End Sub
+Private Sub btn_CodigoPostal_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Codigo_Postal", "Nombre Ciudad", "Ubicacion"), 450, 350, 3)
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "Territorios", _
+                                    "Codigo_Postal", _
+                                    "Codigo_Postal", _
+                                    Array( _
+                                    Array("Codigo_Postal", 80), _
+                                    Array("Nombre_Ciudad", 100), _
+                                    Array("Ubicacion", 80), _
+                                    Array("Nombre_Departamento", 100)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Codigo_Postal = ReturnValue
+        Direccion_Residencia.SetFocus
+    End If
+End Sub
+
+
+Private Sub btnCompleteBasicos_Click()
+Dim stp As Integer
+btnCompleteBasicos.Visible = False
+DoEvents
+    If Status_Basicos = 1 Then
+        If validStep(Me.Paginas.Pages("Basicos")) = 1 Then
+            ' ---> Cambios de estado
+            Status_Basicos = 0
+            stp = Step.Caption + 1
+            Call ProgressSteps(stp, encStatusProgress)
+            Step.Caption = stp
+            
+            ' ---> Bloquear Campos
+            Call BloquearControles(Paginas.Pages("Basicos"), True)
+        Else
+            MsgBox "Hay " & PublicVariants_ContadorUniversal & _
+                   " campos obligatorios sin diligenciar.", _
+                   vbExclamation, "Usuario"
+        End If
+    End If
+btnCompleteBasicos.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCancelContacto_Click()
+btnCancelContacto.Visible = False
+DoEvents
+    If Status_Contacto = 0 Then
+        ' ---> Cambios de estado
+        Status_Contacto = 1
+        stp = Step.Caption - 1
+        Call ProgressSteps(stp, encStatusProgress)
+        Step.Caption = stp
+        
+        ' ---> Desbloquequear Campos
+        Call BloquearControles(Paginas.Pages("Contacto"), False)
+    End If
+btnCancelContacto.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCompleteContacto_Click()
+btnCompleteContacto.Visible = False
+DoEvents
+    If Status_Contacto = 1 Then
+        If validStep(Me.Paginas.Pages("Contacto")) = 1 Then
+            ' ---> Cambios de estado
+            Status_Contacto = 0
+            stp = Step.Caption + 1
+            Call ProgressSteps(stp, encStatusProgress)
+            Step.Caption = stp
+            
+            ' ---> Bloquear Campos
+            Call BloquearControles(Paginas.Pages("Contacto"), True)
+        Else
+            MsgBox "Hay " & PublicVariants_ContadorUniversal & _
+                   " campos obligatorios sin diligenciar.", _
+                   vbExclamation, "Usuario"
+        End If
+    End If
+btnCompleteContacto.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCancelContrato_Click()
+btnCancelContrato.Visible = False
+DoEvents
+    If Status_Contrato = 0 Then
+        ' ---> Cambios de estado
+        Status_Contrato = 1
+        stp = Step.Caption - 1
+        Call ProgressSteps(stp, encStatusProgress)
+        Step.Caption = stp
+        
+        ' ---> Desbloquequear Campos
+        Call BloquearControles(Paginas.Pages("Contrato"), False)
+    End If
+btnCancelContrato.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCompleteContrato_Click()
+btnCompleteContrato.Visible = False
+DoEvents
+    If Status_Contrato = 1 Then
+        If validStep(Me.Paginas.Pages("Contrato")) = 1 Then
+            ' ---> Cambios de estado
+            Status_Contrato = 0
+            stp = Step.Caption + 1
+            Call ProgressSteps(stp, encStatusProgress)
+            Step.Caption = stp
+            
+            ' ---> Bloquear Campos
+            Call BloquearControles(Paginas.Pages("Contrato"), True)
+        Else
+            MsgBox "Hay " & PublicVariants_ContadorUniversal & _
+                   " campos obligatorios sin diligenciar.", _
+                   vbExclamation, "Usuario"
+        End If
+    End If
+btnCompleteContrato.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCancelPago_Click()
+btnCancelPago.Visible = False
+DoEvents
+    If Status_Pago = 0 Then
+        ' ---> Cambios de estado
+        Status_Pago = 1
+        stp = Step.Caption - 1
+        Call ProgressSteps(stp, encStatusProgress)
+        Step.Caption = stp
+        
+        ' ---> Desbloquequear Campos
+        Call BloquearControles(Paginas.Pages("Pago"), False)
+    End If
+btnCancelPago.Visible = True
+DoEvents
+End Sub
+
+Private Sub btnCompletePago_Click()
+Forma_Pago.BackColor = vbWhite
+btnCompletePago.Visible = False
+DoEvents
+    If Status_Pago.Caption = 1 Then
+        If validStep(Me.Paginas.Pages("Pago")) = 1 Then
+            ' ---> Cambios de estado
+            Status_Pago = 0
+            stp = Step.Caption + 1
+            Call ProgressSteps(stp, encStatusProgress)
+            Step.Caption = stp
+            
+            ' ---> Bloquear Campos
+            Call BloquearControles(Paginas.Pages("Pago"), True)
+        Else
+            MsgBox "Hay " & PublicVariants_ContadorUniversal & _
+                   " campos obligatorios sin diligenciar.", _
+                   vbExclamation, "Usuario"
+        End If
+    End If
+btnCompletePago.Visible = True
+DoEvents
+End Sub
+
+Private Sub btn_LugarExpedicion_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Código Ciudad", "Nombre Ciudad"), 450, 350, 2)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "Ciudades", _
+                                    "cmpCodigo_Ciudad", _
+                                    "cmpCodigo_Ciudad", _
+                                    Array( _
+                                    Array("cmpCodigo_Ciudad", 80), _
+                                    Array("Nombre_Ciudad", 150), _
+                                    Array("Nombre_Departamento", 150)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdLugar_Expedicion = ReturnValue
+        Lugar_Expedicion = CDA_BuscarValores("BD_Catalogos", "Ciudades", ReturnValue, "cmpCodigo_Ciudad", _
+            "Nombre_Ciudad")
+        Fecha_Expedicion.SetFocus
+        If Lugar_Expedicion = "Nothing" Then
+            IdLugar_Expedicion = Clear
+            Lugar_Expedicion = Clear
+            MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+Private Sub btn_CiudadNacimiento_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Código Ciudad", "Nombre Ciudad"), 450, 350, 2)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "Ciudades", _
+                                    "cmpCodigo_Ciudad", _
+                                    "cmpCodigo_Ciudad", _
+                                    Array( _
+                                    Array("cmpCodigo_Ciudad", 80), _
+                                    Array("Nombre_Ciudad", 150), _
+                                    Array("Nombre_Departamento", 150)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdCiudad_Nacimiento = ReturnValue
+        Ciudad_Nacimiento = CDA_BuscarValores("BD_Catalogos", "Ciudades", ReturnValue, "cmpCodigo_Ciudad", _
+            "Nombre_Ciudad")
+        Peso_Kg.SetFocus
+        If Ciudad_Nacimiento = "Nothing" Then
+            IdCiudad_Nacimiento = Clear
+            Ciudad_Nacimiento = Clear
+            MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+
+Private Sub btn_Ciudad_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Código Ciudad", "Nombre Ciudad"), 450, 350, 2)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "Ciudades", _
+                                    "cmpCodigo_Ciudad", _
+                                    "cmpCodigo_Ciudad", _
+                                    Array( _
+                                    Array("cmpCodigo_Ciudad", 80), _
+                                    Array("Nombre_Ciudad", 150), _
+                                    Array("Nombre_Departamento", 150)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdCiudad_Residencia = ReturnValue
+        Ciudad_Residencia = CDA_BuscarValores("BD_Catalogos", "Ciudades", ReturnValue, "cmpCodigo_Ciudad", _
+            "Nombre_Ciudad")
+        btn_Barrio.SetFocus
+        If Ciudad_Residencia = "Nothing" Then
+            IdCiudad_Residencia = Clear
+            Ciudad_Residencia = Clear
+            MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+Private Sub btn_Barrio_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Nombre Barrio / Vereda", "Nombre Ciudad"), 450, 350, 2)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "Territorios", _
+                                    "Ubicacion", _
+                                    "Ubicacion", _
+                                    Array( _
+                                    Array("Ubicacion", 80), _
+                                    Array("Nombre_Ciudad", 150), _
+                                    Array("Nombre_Departamento", 150)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Barrio_Residencia = ReturnValue
+        btn_CodigoPostal.SetFocus
+    End If
+
+End Sub
+Private Sub btn_Cargo_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_Cargos", _
+                                    "Cargo", _
+                                    "Cargo", _
+                                    Array( _
+                                    Array("Cargo", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Cargo = ReturnValue
+        CargoRapido = Application.WorksheetFunction.Proper(ReturnValue)
+        Empresa.SetFocus
+    End If
+End Sub
+Private Sub btnCodigo_CIIU_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Clase Riesgo", "Código CIIU", "Digitos Adicionales", "Actividad Económica"), 450, 350, 4)
+    
+        LookupForm.txtFiltro1 = Clase_Riesgo
+        LookupForm.txtFiltro1.Locked = True
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_CIIUClaseRiesgos", _
+                                        "Codigo_CIIU", _
+                                        "Codigo_CIIU", _
+                                        Array( _
+                                        Array("Clase_Riesgo", 60), _
+                                        Array("Codigo_CIIU", 80), _
+                                        Array("Digitos_Adicionales", 60), _
+                                        Array("Actividad_Economica", 200)) _
+                                            )
+    If Trim(ReturnValue) <> "" Then
+        Codigo_CIIU = ReturnValue
+            Digitos_Adicionales = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", ReturnValue, "Codigo_CIIU", _
+            "Digitos_Adicionales")
+            Actividad_Economica = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", ReturnValue, "Codigo_CIIU", _
+            "Actividad_Economica")
+    End If
+End Sub
+Private Sub btn_Entidad_Salud_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Entidad de Salud"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_EPS", _
+                                    "Entidad_Salud", _
+                                    "Entidad_Salud", _
+                                    Array( _
+                                    Array("Entidad_Salud", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Entidad_Salud = ReturnValue
+        btn_AFP.SetFocus
+    End If
+End Sub
+Private Sub btn_Fondo_Pension_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Entidad de Pension"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_AFP", _
+                                    "Entidad_Pension", _
+                                    "Entidad_Pension", _
+                                    Array( _
+                                    Array("Entidad_Pension", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Fondo_Pension = ReturnValue
+        btn_Caja_Compensacion.SetFocus
+    End If
+End Sub
+Private Sub btn_Caja_Compensacion_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Entidad de Caja de Compensación"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_CCF", _
+                                    "Entidad_Caja_Compensacion", _
+                                    "Entidad_Caja_Compensacion", _
+                                    Array( _
+                                    Array("Entidad_Caja_Compensacion", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Caja_Compensacion = ReturnValue
+        btn_Fondo_Cesantias.SetFocus
+    End If
+End Sub
+Private Sub btn_Fondo_Cesantias_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Entidad de Cesantías"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_CS", _
+                                    "Entidad_Cesantias", _
+                                    "Entidad_Cesantias", _
+                                    Array( _
+                                    Array("Entidad_Cesantias", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Fondo_Cesantias = ReturnValue
+        Nivel_Riesgo.SetFocus
+    End If
+End Sub
+Private Sub btn_Entidad_Riesgos_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Entidad de Riesgos"), 450, 350, 1)
+    
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_ARL", _
+                                    "Entidad_Riesgos", _
+                                    "Entidad_Riesgos", _
+                                    Array( _
+                                    Array("Entidad_Riesgos", 320)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Entidad_Riesgos = ReturnValue
+    End If
+End Sub
+Private Sub btn_CentroTrabajo_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Nombre Centro_Trabajo"), 450, 350, 1)
+    
+    LookupForm.txtFiltro2 = True
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_Regional", _
+                                    "Regional", _
+                                    "Regional", _
+                                    Array( _
+                                    Array("Regional", 320), _
+                                    Array("Activo", 0)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        Centro_Trabajo = ReturnValue
+        btn_Area.SetFocus
+    End If
+End Sub
+Private Sub btn_Area_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Código Area", "Area deTrabajo"), 450, 350, 2)
+    
+    LookupForm.txtFiltro3 = True
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_AreaTrabajo", _
+                                    "Codigo_Area", _
+                                    "Codigo_Area", _
+                                    Array( _
+                                    Array("Codigo_Area", 80), _
+                                    Array("Area_Trabajo", 150), _
+                                    Array("Activo", 0)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdArea_Trabajo = ReturnValue
+        Area_Trabajo = CDA_BuscarValores("BD_Catalogos", "TBcat_AreaTrabajo", ReturnValue, "Codigo_Area", _
+            "Area_Trabajo")
+        
+        btn_CentroCostos.SetFocus
+        
+        If Area_Trabajo = "Nothing" Then
+            IdArea_Trabajo = Clear
+            Area_Trabajo = Clear
+            MsgBox "No se encontro el area de trabajo.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+Private Sub btn_Banco_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Código Banco", "Nombre del Banco"), 450, 350, 2)
+    
+    LookupForm.txtFiltro3 = True
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_Bancos", _
+                                    "Codigo_Banco", _
+                                    "Codigo_Banco", _
+                                    Array( _
+                                    Array("Codigo_Banco", 80), _
+                                    Array("Nombre_Banco", 150), _
+                                    Array("Activo", 0)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdBanco_Empleado = ReturnValue
+        Banco_Empleado = CDA_BuscarValores("BD_Catalogos", "TBcat_Bancos", ReturnValue, "Codigo_Banco", _
+            "Nombre_Banco")
+        If Banco_Trabajo = "Nothing" Then
+            IdBanco_Empleado = Clear
+            Banco_Empleado = Clear
+            MsgBox "No se encontro el Banco de trabajo.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+Private Sub btn_CentroCostos_Click()
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Centro de Costos", "Nombre Centro de Costos"), 450, 350, 2)
+    
+    LookupForm.txtFiltro3 = True
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Catalogos", _
+                                    "TBcat_CentroCostos", _
+                                    "Centro_Costos", _
+                                    "Centro_Costos", _
+                                    Array( _
+                                    Array("Centro_Costos", 80), _
+                                    Array("Nombre_cCostos", 200), _
+                                    Array("Activo", 0)) _
+                                        )
+    If Trim(ReturnValue) <> "" Then
+        IdCentro_Costos = ReturnValue
+        Centro_Costos = CDA_BuscarValores("BD_Catalogos", "TBcat_CentroCostos", ReturnValue, "Centro_Costos", _
+            "Nombre_cCostos")
+        Tipo_Contrato.SetFocus
+        If Centro_Costos = "Nothing" Then
+            IdCentro_Costos = Clear
+            Centro_Costos = Clear
+            MsgBox "No se encontro el centro de costos.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+
+'-----------------------------------------------
+' --- Accion de Botones Encabezado
+'-----------------------------------------------
+Private Sub fecBuscar_Click()
+fecBuscar.Visible = False
+DoEvents
+    Dim ReturnValue  As String
+    Call lkpStandar(Array("Numero de Documento", "Nombres", "Cargo"), 450, 500, 3)
+    ReturnValue = LookupForm.GetValueLookupForm( _
+                                    "BD_Empleados", _
+                                    "TB_TempReg", _
+                                    "Numero_Documento", _
+                                    "Numero_Documento", _
+                                    Array( _
+                                    Array("Numero_Documento", 80), _
+                                    Array("Nombres", 150), _
+                                    Array("Cargo", 150)) _
+                                        )
+
+    If ReturnValue <> "" Then
+        Call LoadTemReg(ReturnValue)
+    End If
+
+fecBuscar.Visible = True
+DoEvents
+End Sub
+Private Sub fecGuardar_Click()
+fecGuardar.Visible = False
+DoEvents
+    Dim st As Boolean
+
+    st = True
+    
+    If Numero_Documento = "" Then st = False
+    If Primer_Apellido = "" Then st = False
+    If Primer_Nombre = "" Then st = False
+    
+
+    If st = False Then
+        MsgBox "El número de documento, primer nombre y primer apellido, no pueden estar vacios.", vbExclamation, "Usuario"
+        GoTo ExitClean
+    End If
+    SaveTempReg Numero_Documento, _
+                                    Array("Basicos", "Contacto", "Contrato", "Afiliacion", "Pago", "Notas"), _
+                                    Paginas, _
+                                    Array(Array("Nombres", UCase(Nombres)), _
+                                    Array("Activo", True), _
+                                    Array("Complete_Steps", Step), _
+                                    Array("Status_Basicos", Status_Basicos.Caption = 0), _
+                                    Array("Status_Contacto", Status_Contacto.Caption = 0), _
+                                    Array("Status_Contrato", Status_Contrato.Caption = 0), _
+                                    Array("Status_Pago", Status_Pago.Caption = 0))
+
+ExitClean:
+fecGuardar.Visible = True
+DoEvents
+End Sub
+Private Sub fecCancelar_Click()
+fecCancelar.Visible = False
+DoEvents
+    Unload Me
+fecCancelar.Visible = True
+DoEvents
+End Sub
+
+
+'*****************************************************************************
+
+'-----------------------------------------------
+' --- Accion de Botones Fondo MenuBar
+'-----------------------------------------------
+
+Private Sub fmbBasicosBoton_Click()
+Call fmbSelectedBoton("fmbBasicos")
+Paginas.Value = 0
+End Sub
+Private Sub fmbContactoBoton_Click()
+Call fmbSelectedBoton("fmbContacto")
+Paginas.Value = 1
+End Sub
+Private Sub fmbContratoBoton_Click()
+Call fmbSelectedBoton("fmbContrato")
+Paginas.Value = 2
+End Sub
+Private Sub fmbAfiliacionBoton_Click()
+Call fmbSelectedBoton("fmbAfiliacion")
+Paginas.Value = 3
+End Sub
+Private Sub fmbPagoBoton_Click()
+Call fmbSelectedBoton("fmbPago")
+Paginas.Value = 4
+End Sub
+Private Sub fmbPersonasContactoBoton_Click()
+Call fmbSelectedBoton("fmbPersonasContacto")
+Paginas.Value = 5
+End Sub
+Private Sub fmbNotasBoton_Click()
+Call fmbSelectedBoton("fmbNotas")
+Paginas.Value = 5
+End Sub
+
+Private Sub fmbDocumentacionBoton_Click()
+fmbDocumentacion.Visible = False
+DoEvents
+    
+    If Step.Caption <> 4 Then
+        MsgBox "Se deben completar cuatro (4) pasos para generar la estructura documental.", vbExclamation, "Usuario"
+        GoTo ExitClean
+    End If
+    
+    Dim idF As Long
+    
+    RegisterFichaSeleccion "FS20261.0", Numero_Documento, UCase(Nombres), Cargo, Centro_Trabajo, Area_Trabajo, Fecha_Ingreso, idF
+    CrearDetalleFichaSeleccion Numero_Documento, UCase(Nombres), "FS20261.0", idF
+    
+        
+    EmpleadoAddFolders Numero_Documento, Nombres, "ED20261.0", False
+    
+    fmbDocumentacion.Visible = False
+    Step.Caption = Step.Caption + 1
+    ProgressSteps Step.Caption, encStatusProgress
+    DoEvents
+    
+    ConsolidarEmpleado Numero_Documento
+    DataListEmpleado Numero_Documento
+    Unload Me
+    FichaEmpleado.Show vbModal = False
+    
+ExitClean:
+fmbDocumentacion.Visible = True
+DoEvents
+
+End Sub
+
+
+'*************************************************************************************************************************************
+'*************************************************************************************************************************************
+'*************************************************************************************************************************************
+
+
+'-----------------------------------------------
+' --- Accion de controles en el MultiPage
+'-----------------------------------------------
+
+' --- Eventos BeforeUpdate ---
+Private Sub IdLugar_Expedicion_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdLugar_Expedicion <> "" Then _
+Lugar_Expedicion = CDA_BuscarValores("BD_Catalogos", "Ciudades", IdLugar_Expedicion, "cmpCodigo_Ciudad", _
+    "Nombre_Ciudad")
+    
+Fecha_Expedicion.SetFocus
+    
+If Lugar_Expedicion = "Nothing" Then
+    IdLugar_Expedicion = Clear
+    Lugar_Expedicion = Clear
+    MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+End If
+End Sub
+Private Sub IdCiudad_Nacimiento_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdCiudad_Nacimiento <> "" Then _
+Ciudad_Nacimiento = CDA_BuscarValores("BD_Catalogos", "Ciudades", IdCiudad_Nacimiento, "cmpCodigo_Ciudad", _
+    "Nombre_Ciudad")
+
+Peso_Kg.SetFocus
+
+If Ciudad_Nacimiento = "Nothing" Then
+    IdCiudad_Nacimiento = Clear
+    Ciudad_Nacimiento = Clear
+    MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+End If
+End Sub
+Private Sub IdCiudad_Residencia_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdCiudad_Residencia <> "" Then _
+Ciudad_Residencia = CDA_BuscarValores("BD_Catalogos", "Ciudades", IdCiudad_Residencia, "cmpCodigo_Ciudad", _
+    "Nombre_Ciudad")
+    
+btn_Barrio.SetFocus
+    
+If Ciudad_Residencia = "Nothing" Then
+    IdCiudad_Residencia = Clear
+    Ciudad_Residencia = Clear
+    MsgBox "No se encontro la ciudad.", vbCritical, "Usuario"
+End If
+End Sub
+
+Private Sub Cargo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Cargo, _
+            "TBcat_Cargos", _
+            "ID", _
+            "Cargo" _
+            )
+    
+    If ok Then
+        Cargo = PublicVariants_TempValue
+        CargoRapido = Application.WorksheetFunction.Proper(PublicVariants_TempValue)
+        Empresa.SetFocus
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Cargo
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Cargos", _
+                                        "Cargo", _
+                                        "Cargo", _
+                                        Array( _
+                                        Array("Cargo", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Cargo = ReturnValue
+            CargoRapido = Application.WorksheetFunction.Proper(ReturnValue)
+            Empresa.SetFocus
+        Else
+            Cargo = Clear
+        End If
+    End If
+End Sub
+Private Sub Codigo_CIIU_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim lkf As Boolean
+    If Codigo_CIIU = "" Then
+        Digitos_Adicionales = Clear
+        Actividad_Economica = Clear
+        Exit Sub
+    End If
+    
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Codigo_CIIU, _
+            "TBcat_CIIUClaseRiesgos", _
+            "ID", _
+            "Codigo_CIIU" _
+            )
+    lkf = True
+    
+    If ok Then
+        If CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", PublicVariants_TempValue, "Codigo_CIIU", _
+            "Clase_Riesgo") = Clase_Riesgo Then
+            Codigo_CIIU = PublicVariants_TempValue
+            Digitos_Adicionales = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", Codigo_CIIU, "Codigo_CIIU", _
+            "Digitos_Adicionales")
+            Actividad_Economica = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", Codigo_CIIU, "Codigo_CIIU", _
+            "Actividad_Economica")
+            lkf = False
+        End If
+    End If
+
+        
+    If lkf Then
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Clase Riesgo", "Código CIIU", "Digitos Adicionales", "Actividad Económica"), 450, 350, 4)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Codigo_CIIU
+        LookupForm.txtFiltro1 = Clase_Riesgo
+        LookupForm.txtFiltro1.Locked = True
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_CIIUClaseRiesgos", _
+                                        "Codigo_CIIU", _
+                                        "Codigo_CIIU", _
+                                        Array( _
+                                        Array("Clase_Riesgo", 60), _
+                                        Array("Codigo_CIIU", 80), _
+                                        Array("Digitos_Adicionales", 60), _
+                                        Array("Actividad_Economica", 200)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Codigo_CIIU = ReturnValue
+            Digitos_Adicionales = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", ReturnValue, "Codigo_CIIU", _
+            "Digitos_Adicionales")
+            Actividad_Economica = CDA_BuscarValores("BD_Catalogos", "TBcat_CIIUClaseRiesgos", ReturnValue, "Codigo_CIIU", _
+            "Actividad_Economica")
+        Else
+            Codigo_CIIU = Clear
+        End If
+    End If
+End Sub
+Private Sub Entidad_Salud_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Entidad_Salud, _
+            "TBcat_EPS", _
+            "ID", _
+            "Entidad_Salud" _
+            )
+    
+    If ok Then
+        Entidad_Salud = PublicVariants_TempValue
+        btn_Fondo_Pension.SetFocus
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Salud"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Entidad_Salud
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_EPS", _
+                                        "Entidad_Salud", _
+                                        "Entidad_Salud", _
+                                        Array( _
+                                        Array("Entidad_Salud", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Entidad_Salud = ReturnValue
+            btn_Fondo_Pension.SetFocus
+        Else
+            Entidad_Salud = Clear
+        End If
+    End If
+End Sub
+Private Sub Fondo_Pension_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Fondo_Pension, _
+            "TBcat_AFP", _
+            "ID", _
+            "Entidad_Pension" _
+            )
+    
+    If ok Then
+        Fondo_Pension = PublicVariants_TempValue
+        btn_Caja_Compensacion.SetFocus
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Pension"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Fondo_Pension
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_AFP", _
+                                        "Entidad_Pension", _
+                                        "Entidad_Pension", _
+                                        Array( _
+                                        Array("Entidad_Pension", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Fondo_Pension = ReturnValue
+            btn_Caja_Compensacion.SetFocus
+        Else
+            Fondo_Pension = Clear
+        End If
+    End If
+End Sub
+Private Sub Caja_Compensacion_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Caja_Compensacion, _
+            "TBcat_CCF", _
+            "ID", _
+            "Entidad_Caja_Compensacion" _
+            )
+    
+    If ok Then
+        Caja_Compensacion = PublicVariants_TempValue
+        btn_Fondo_Cesantias.SetFocus
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Caja de Compensación"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Caja_Compensacion
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_CCF", _
+                                        "Entidad_Caja_Compensacion", _
+                                        "Entidad_Caja_Compensacion", _
+                                        Array( _
+                                        Array("Entidad_Caja_Compensacion", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Caja_Compensacion = ReturnValue
+            btn_Fondo_Cesantias.SetFocus
+        Else
+            Caja_Compensacion = Clear
+        End If
+    End If
+End Sub
+Private Sub Fondo_Cesantias_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Fondo_Cesantias, _
+            "TBcat_CS", _
+            "ID", _
+            "Entidad_Cesantias" _
+            )
+    
+    If ok Then
+        Fondo_Cesantias = PublicVariants_TempValue
+        Nivel_Riesgo.SetFocus
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Cesantías"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Fondo_Cesantias
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_CS", _
+                                        "Entidad_Cesantias", _
+                                        "Entidad_Cesantias", _
+                                        Array( _
+                                        Array("Entidad_Cesantias", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Fondo_Cesantias = ReturnValue
+            Nivel_Riesgo.SetFocus
+        Else
+            Fondo_Cesantias = Clear
+        End If
+    End If
+End Sub
+Private Sub Entidad_Riesgos_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Entidad_Riesgos, _
+            "TBcat_ARL", _
+            "ID", _
+            "Entidad_Riesgos" _
+            )
+    
+    If ok Then
+        Entidad_Riesgos = PublicVariants_TempValue
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Riesgos"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Entidad_Riesgos
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_ARL", _
+                                        "Entidad_Riesgos", _
+                                        "Entidad_Riesgos", _
+                                        Array( _
+                                        Array("Entidad_Riesgos", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Entidad_Riesgos = ReturnValue
+        Else
+            Entidad_Riesgos = Clear
+        End If
+    End If
+End Sub
+Private Sub Centro_Trabajo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    Dim ActivC As Variant
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Centro_Trabajo, _
+            "TBcat_Regional", _
+            "Activo", _
+            "Regional" _
+            , ActivC)
+    
+    If ok Then
+        If ActivC Then
+            Centro_Trabajo = PublicVariants_TempValue
+        Else
+            MsgBox "El centro de trabajo " & PublicVariants_TempValue & " no se encuentra activo.", vbCritical, "Usuario"
+            Centro_Trabajo = Clear
+            Cancel = True
+        End If
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Centro de Trabajo"), 450, 350, 1)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Centro_Trabajo
+        
+        LookupForm.txtFiltro2 = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Regional", _
+                                        "Regional", _
+                                        "Regional", _
+                                        Array( _
+                                        Array("Regional", 320), _
+                                        Array("Activo", 0)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Centro_Trabajo = ReturnValue
+        Else
+            Centro_Trabajo = Clear
+        End If
+    End If
+End Sub
+
+Private Sub Codigo_Postal_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Codigo_Postal, _
+            "Territorios", _
+            "Codigo_Postal", _
+            "Codigo_Postal" _
+            )
+    
+    If ok Then
+        Codigo_Postal = PublicVariants_TempValue
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Codigo_Postal", "Nombre Ciudad", "Ubicacion"), 450, 350, 3)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Codigo_Postal
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "Territorios", _
+                                        "Codigo_Postal", _
+                                        "Codigo_Postal", _
+                                        Array( _
+                                        Array("Codigo_Postal", 80), _
+                                        Array("Nombre_Ciudad", 100), _
+                                        Array("Ubicacion", 80), _
+                                        Array("Nombre_Departamento", 100)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            Codigo_Postal = ReturnValue
+        Else
+            Codigo_Postal = Clear
+        End If
+    End If
+End Sub
+Private Sub IdArea_Trabajo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdArea_Trabajo <> "" Then _
+Area_Trabajo = CDA_BuscarValores("BD_Catalogos", "TBcat_AreaTrabajo", IdArea_Trabajo, "Codigo_Area", _
+    "Area_Trabajo")
+
+btn_CentroCostos.SetFocus
+
+If Area_Trabajo = "Nothing" Then
+    IdArea_Trabajo = Clear
+    Area_Trabajo = Clear
+    MsgBox "No se encontro el area de trabajo.", vbCritical, "Usuario"
+End If
+End Sub
+Private Sub IdBanco_Empleado_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdBanco_Empleado <> "" Then _
+Banco_Empleado = CDA_BuscarValores("BD_Catalogos", "TBcat_Bancos", IdBanco_Empleado, "Codigo_Banco", _
+    "Nombre_Banco")
+Numero_Cuenta.SetFocus
+If Banco_Empleado = "Nothing" Then
+    IdBanco_Empleado = Clear
+    Banco_Empleado = Clear
+    IdBanco_Empleado.SetFocus
+    MsgBox "No se encontro el area de trabajo.", vbCritical, "Usuario"
+End If
+End Sub
+Private Sub IdCentro_Costos_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If IdCentro_Costos <> "" Then _
+Centro_Costos = CDA_BuscarValores("BD_Catalogos", "TBcat_CentroCostos", IdCentro_Costos, "Centro_Costos", _
+    "Nombre_cCostos")
+    
+Tipo_Contrato.SetFocus
+If Centro_Costos = "Nothing" Then
+    IdCentro_Costos = Clear
+    Centro_Costos = Clear
+    MsgBox "No se encontro el centro de costos.", vbCritical, "Usuario"
+End If
+End Sub
+
+Private Sub Nivel_Riesgo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    If Nivel_Riesgo.Value = "" Then Exit Sub
+    On Error Resume Next
+         Clase_Riesgo = CDA_BuscarValores( _
+                                "BD_Catalogos", _
+                                "TBcat_NivelRiesgo", _
+                                Nivel_Riesgo.Value, _
+                                "Nivel_Riesgo", _
+                                "Clase_Riesgo")
+        
+        Digitos_Adicionales = Clear
+        Actividad_Economica = Clear
+        Codigo_CIIU = Clear
+        Codigo_CIIU.Locked = False
+        btnCodigo_CIIU.Enabled = True
+    On Error GoTo 0
+End Sub
+
+Private Sub Numero_Documento_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    If Numero_Documento = "" Then Exit Sub
+    Dim db As New CDataAccess
+    Dim rs As ADODB.Recordset
+    
+    db.Initialize RedDataBase("BD_Empleados")
+    
+    db.TableName = "TB_BasicosEmpleados"
+    Set rs = db.SelectQuery("Numero_Documento", Numero_Documento)
+    If Not rs.EOF Then
+        MsgBox "El empleado que intenta registrar, ya se encuentra en la base de datos.", vbExclamation, "Usuario"
+        Numero_Documento = Clear
+        Cancel = True
+        Exit Sub
+    End If
+    rs.Close
+    
+    db.TableName = "TB_TempReg"
+    Set rs = db.SelectQuery("Numero_Documento", Numero_Documento)
+     If Not rs.EOF Then
+        Call LoadTemReg(Numero_Documento)
+    End If
+    
+    
+End Sub
+
+Private Sub Paginas_Change()
+
+End Sub
+
+Private Sub Primer_Apellido_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Primer_Apellido = Trim(Primer_Apellido)
+    Nombres = Trim(Nombres)
+End Sub
+Private Sub Primer_Nombre_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Primer_Nombre = Trim(Primer_Nombre)
+    Nombres = Trim(Nombres)
+End Sub
+
+Private Sub Salario_Change()
+    Salario = Funcion_ValidNumConta(Salario)
+End Sub
+
+Private Sub Segundo_Apellido_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Segundo_Apellido = Trim(Segundo_Apellido)
+    Nombres = Trim(Nombres)
+End Sub
+Private Sub Segundo_Nombre_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Segundo_Nombre = Trim(Segundo_Nombre)
+    Nombres = Trim(Nombres)
+End Sub
+Private Sub Fecha_Expedicion_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Fecha_Expedicion = Funcion_DateBox(Fecha_Expedicion)
+End Sub
+Private Sub Fecha_Nacimiento_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+   Fecha_Nacimiento = Funcion_DateBox(Fecha_Nacimiento)
+End Sub
+Private Sub Fecha_Ingreso_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Fecha_Ingreso = Funcion_DateBox(Fecha_Ingreso)
+End Sub
+Private Sub Contrato_Vence_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+   Contrato_Vence = Funcion_DateBox(Contrato_Vence)
+End Sub
+Private Sub Fecha_Retiro_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Fecha_Retiro = Funcion_DateBox(Fecha_Retiro)
+End Sub
+' --- Eventos Change ---
+Private Sub Estrato_Change()
+    Estrato = Validacion_SoloNumero(Estrato)
+End Sub
+Private Sub Numero_Hijos_Change()
+    Numero_Hijos = Validacion_SoloNumero(Numero_Hijos)
+End Sub
+Private Sub Peso_Kg_Change()
+    Peso_Kg = Validacion_SoloNumero(Peso_Kg)
+End Sub
+Private Sub IdLugar_Expedicion_Change()
+    If Lugar_Expedicion <> "" Then Lugar_Expedicion = Clear
+End Sub
+Private Sub IdCiudad_Nacimiento_Change()
+    If Ciudad_Nacimiento <> "" Then Ciudad_Nacimiento = Clear
+End Sub
+Private Sub IdCiudad_Residencia_Change()
+    If Ciudad_Residencia <> "" Then Ciudad_Residencia = Clear
+End Sub
+Private Sub IdBarrio_Residencia_Change()
+    If Barrio_Residencia <> "" Then Barrio_Residencia = Clear
+End Sub
+Private Sub Numero_Documento_Change()
+    Numero_Documento = Validacion_SoloNumero(Numero_Documento)
+    mb_NumeroDocumento = Numero_Documento
+End Sub
+
+Private Sub Primer_Apellido_Change()
+    Primer_Apellido = UCase(Primer_Apellido)
+    Nombres = Application.WorksheetFunction.Proper(Primer_Apellido & " " & Segundo_Apellido & " " & Primer_Nombre & " " & Segundo_Nombre)
+End Sub
+Private Sub Primer_Nombre_Change()
+    Primer_Nombre = UCase(Primer_Nombre)
+    Nombres = Application.WorksheetFunction.Proper(Primer_Apellido & " " & Segundo_Apellido & " " & Primer_Nombre & " " & Segundo_Nombre)
+End Sub
+Private Sub Segundo_Apellido_Change()
+    Segundo_Apellido = UCase(Segundo_Apellido)
+    Nombres = Application.WorksheetFunction.Proper(Primer_Apellido & " " & Segundo_Apellido & " " & Primer_Nombre & " " & Segundo_Nombre)
+End Sub
+Private Sub Segundo_Nombre_Change()
+    Segundo_Nombre = UCase(Segundo_Nombre)
+    Nombres = Application.WorksheetFunction.Proper(Primer_Apellido & " " & Segundo_Apellido & " " & Primer_Nombre & " " & Segundo_Nombre)
+End Sub
+Private Sub Estatura_Mts_Change()
+    Estatura_Mts = Validacion_SoloNumero(Estatura_Mts)
+End Sub
+
+Private Sub Talla_Calzado_Change()
+    Talla_Calzado = UCase(Talla_Calzado)
+End Sub
+Private Sub Talla_Camisa_Change()
+    Talla_Camisa = UCase(Talla_Camisa)
+End Sub
+Private Sub Talla_Pantalon_Change()
+    Talla_Pantalon = UCase(Talla_Pantalon)
+End Sub
+Private Sub Email_Change()
+    Email = LCase(Email)
+End Sub
+Private Sub Movil_Change()
+    Movil = Validacion_SoloNumero(Movil)
+End Sub
+Private Sub Telefono_1_Change()
+    Telefono_1 = Validacion_SoloNumero(Telefono_1)
+End Sub
+Private Sub Telefono_2_Change()
+    Telefono_2 = Validacion_SoloNumero(Telefono_2)
+End Sub
+Private Sub Direccion_Residencia_Change()
+    Direccion_Residencia = UCase(Direccion_Residencia)
+End Sub
+Private Sub Cargo_Change()
+    Cargo = UCase(Cargo)
+End Sub
+Private Sub Centro_Trabajo_Change()
+    Centro_Trabajo = UCase(Centro_Trabajo)
+End Sub
+Private Sub IdArea_Trabajo_Change()
+    If Area_Trabajo <> "" Then Area_Trabajo = Clear
+End Sub
+Private Sub IdBanco_Empleado_Change()
+    If Banco_Empleado <> "" Then Banco_Empleado = Clear
+End Sub
+Private Sub IdCentro_Costos_Change()
+    If Centro_Costos <> "" Then Centro_Costos = Clear
+End Sub
+'--- Eventos Enter ---
+Private Sub Lugar_Expedicion_Enter()
+    Lugar_Expedicion.Locked = True
+End Sub
+Private Sub Ciudad_Residencia_Enter()
+    Ciudad_Residencia.Locked = True
+End Sub
+Private Sub Ciudad_Nacimiento_Enter()
+    Ciudad_Nacimiento.Locked = True
+End Sub
+Private Sub Barrio_Residencia_Enter()
+    Barrio_Residencia.Locked = True
+End Sub
+Private Sub Direccion_DIAN_Enter()
+    Direccion_DIAN.Locked = True
+End Sub
+Private Sub Fecha_Retiro_Enter()
+    Fecha_Retiro.Locked = True
+End Sub
+Private Sub Motivo_Retiro_Enter()
+    Motivo_Retiro.Locked = True
+End Sub
+Private Sub DiasPago_Vacaciones_Enter()
+    DiasPago_Vacaciones.Locked = True
+End Sub
+Private Sub DiasPendientes_Vacaciones_Enter()
+    DiasPendientes_Vacaciones.Locked = True
+End Sub
+'--- Eventos Exit ---
+Private Sub Email_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If Email <> "" And Not Validacion_ValideEmail(Email) Then
+        MsgBox "El correo electrónico no tiene un formato válido.", _
+               vbExclamation, "Usuario"
+        Email = Clear
+        Email.SetFocus
+    End If
+End Sub
+Private Sub Direccion_Residencia_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    Direccion_DIAN = _
+        NormalizarDireccionDIAN(Direccion_Residencia)
+End Sub
+Private Sub Tipo_Contrato_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    If Tipo_Contrato.Value = "" Then Exit Sub
+    On Error Resume Next
+         If CDA_BuscarValores( _
+                                "BD_Catalogos", _
+                                "TBcat_TipoContrato", _
+                                Tipo_Contrato.Value, _
+                                "Tipo_Contrato", _
+                                "Maneja_Vencimiento") Then
+                                    
+            Contrato_Vence.Locked = False
+            Contrato_Vence.BackColor = vbWhite
+            lblContrato_Vence.ForeColor = vbBlack
+                                                
+        Else
+        
+            Contrato_Vence.Locked = True
+            Contrato_Vence.BackColor = &HFAFAFA
+            lblContrato_Vence.ForeColor = &H8000000A
+    
+        End If
+        
+    On Error GoTo 0
+End Sub
+Private Sub Forma_Pago_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If Forma_Pago.Value = "" Then Exit Sub
+    
+    On Error Resume Next
+         If CDA_BuscarValores( _
+                                "BD_Catalogos", _
+                                "TBcat_FormasPago", _
+                                Forma_Pago.Value, _
+                                "Forma_Pago", _
+                                "Maneja_Banco") Then
+                                
+            If Forma_Pago.Tag = "True" Then Exit Sub
+            Forma_Pago.Tag = "True"
+                                    
+            btn_Banco.Enabled = True
+            Tipo_Cuenta.Enabled = True
+            IdBanco_Empleado.Locked = False
+            Banco_Empleado.Locked = False
+            Numero_Cuenta.Locked = False
+            IdBanco_Empleado.TabStop = True
+            IdBanco_Empleado.TabStop = True
+            Banco_Empleado.TabStop = True
+            Numero_Cuenta.TabStop = True
+            
+            Call PintarError(IdBanco_Empleado)
+            Call PintarError(Banco_Empleado)
+            Call PintarError(Numero_Cuenta)
+            Call PintarError(Tipo_Cuenta)
+            IdBanco_Empleado.Tag = "REQ"
+            Banco_Empleado.Tag = "REQ"
+            Numero_Cuenta.Tag = "REQ"
+            Tipo_Cuenta.Tag = "REQ"
+            lblBanco_Empleado.ForeColor = vbBlack
+            lblNumero_Cuenta.ForeColor = vbBlack
+            lblTipo_Cuenta.ForeColor = vbBlack
+                                                
+        Else
+        
+            If Forma_Pago.Tag = "False" Then Exit Sub
+            Forma_Pago.Tag = "False"
+            
+            btn_Banco.Enabled = False
+            Tipo_Cuenta.Enabled = False
+            IdBanco_Empleado.Locked = True
+            Banco_Empleado.Locked = True
+            Numero_Cuenta.Locked = True
+            IdBanco_Empleado.TabStop = False
+            Banco_Empleado.TabStop = False
+            Numero_Cuenta.TabStop = False
+            Tipo_Cuenta.MatchRequired = False
+            
+            IdBanco_Empleado.BackColor = &HFAFAFA
+            Banco_Empleado.BackColor = &HFAFAFA
+            Numero_Cuenta.BackColor = &HFAFAFA
+            Tipo_Cuenta.BackColor = vbWhite
+            Numero_Cuenta.Tag = "LOC"
+            IdBanco_Empleado.Tag = "LOC"
+            Banco_Empleado.Tag = "LOC"
+            Tipo_Cuenta.Tag = "LOC"
+            
+            Numero_Cuenta.Value = Clear
+            IdBanco_Empleado.Value = Clear
+            Banco_Empleado.Value = Clear
+            Tipo_Cuenta.Value = Clear
+            
+            lblBanco_Empleado.ForeColor = &H8000000A
+            lblNumero_Cuenta.ForeColor = &H8000000A
+            lblTipo_Cuenta.ForeColor = &H8000000A
+        End If
+        
+    On Error GoTo 0
+End Sub
+Private Sub Tipo_Vinculacion_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If Tipo_Vinculacion.Value = "" Then Exit Sub
+    On Error Resume Next
+        Tipo_Cotizante = CDA_BuscarValores( _
+                                "BD_Catalogos", _
+                                "TBcat_TipoVinculacion", _
+                                Tipo_Vinculacion.Value, _
+                                "Tipo_Vinculacion", _
+                                "Cotizacion")
+        
+    On Error GoTo 0
+End Sub
+Private Sub Area_Trabajo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        
+    If Area_Trabajo = "" Then
+        IdArea_Trabajo = Clear
+        Exit Sub
+    End If
+    
+    Dim ok As Boolean
+    Dim ActivC As Variant
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Area_Trabajo, _
+            "TBcat_AreaTrabajo", _
+            "Activo", _
+            "Area_Trabajo", _
+            ActivC)
+    
+    If ok Then
+        If ActivC Then
+            IdArea_Trabajo = CDA_BuscarValores("BD_Catalogos", "TBcat_AreaTrabajo", PublicVariants_TempValue, "Area_Trabajo", _
+                    "Codigo_Area")
+            Area_Trabajo = PublicVariants_TempValue
+        Else
+            MsgBox "El area de trabajo " & PublicVariants_TempValue & " no se encuentra activo.", vbCritical, "Usuario"
+            Area_Trabajo = Clear
+            Cancel = True
+        End If
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Código Area", "Area deTrabajo"), 450, 350, 2)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Area_Trabajo
+
+        LookupForm.txtFiltro3 = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_AreaTrabajo", _
+                                        "Codigo_Area", _
+                                        "Codigo_Area", _
+                                        Array( _
+                                        Array("Codigo_Area", 80), _
+                                        Array("Area_Trabajo", 150), _
+                                        Array("Activo", 0)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            IdArea_Trabajo = ReturnValue
+            Area_Trabajo = CDA_BuscarValores("BD_Catalogos", "TBcat_AreaTrabajo", ReturnValue, "Codigo_Area", _
+                "Area_Trabajo")
+        Else
+            IdArea_Trabajo = Clear
+            Area_Trabajo = Clear
+            Cancel = True
+        End If
+        If Area_Trabajo = "Nothing" Then
+            IdArea_Trabajo = Clear
+            Area_Trabajo = Clear
+            MsgBox "No se encontro el area de trabajo.", vbCritical, "Usuario"
+            Cancel = True
+        End If
+    End If
+End Sub
+Private Sub Banco_Empleado_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        
+    If Banco_Empleado = "" Then
+        IdBanco_Empleado = Clear
+        Exit Sub
+    End If
+    
+    Dim ok As Boolean
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Banco_Empleado, _
+            "TBcat_Bancos", _
+            "Codigo_Banco", _
+            "Nombre_Banco" _
+            )
+    
+    If ok Then
+        IdBanco_Empleado = CDA_BuscarValores("BD_Catalogos", "TBcat_Bancos", PublicVariants_TempValue, "Nombre_Banco", _
+                "Codigo_Banco")
+        Banco_Empleado = PublicVariants_TempValue
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Código Banco", "Nombre del Banco"), 450, 350, 2)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Banco_Empleado
+
+        LookupForm.txtFiltro3 = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Bancos", _
+                                        "Codigo_Banco", _
+                                        "Codigo_Banco", _
+                                        Array( _
+                                        Array("Codigo_Banco", 80), _
+                                        Array("Nombre_Banco", 150), _
+                                        Array("Activo", 0)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            IdBanco_Empleado = ReturnValue
+            Banco_Empleado = CDA_BuscarValores("BD_Catalogos", "TBcat_Bancos", ReturnValue, "Codigo_Banco", _
+                "Nombre_Banco")
+        Else
+            IdBanco_Empleado = Clear
+            Banco_Empleado = Clear
+        End If
+        If Banco_Empleado = "Nothing" Then
+            IdBanco_Empleado = Clear
+            Banco_Empleado = Clear
+            MsgBox "No se encontro el banco.", vbCritical, "Usuario"
+        End If
+    End If
+End Sub
+Private Sub Centro_Costos_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+
+    If Centro_Costos = "" Then
+        IdCentro_Costos = Clear
+        Exit Sub
+    End If
+    
+    Dim ok As Boolean
+    Dim ActivC As Variant
+    
+    ok = ResolveLookupValue( _
+            "BD_Catalogos", _
+            Centro_Costos, _
+            "TBcat_CentroCostos", _
+            "Activo", _
+            "Nombre_cCostos" _
+            , ActivC)
+    
+    If ok Then
+        If ActivC Then
+            IdCentro_Costos = CDA_BuscarValores("BD_Catalogos", "TBcat_CentroCostos", PublicVariants_TempValue, "Nombre_cCostos", _
+                    "Centro_Costos")
+            Centro_Costos = PublicVariants_TempValue
+        Else
+            MsgBox "El centro de costo " & PublicVariants_TempValue & " no se encuentra activo.", vbCritical, "Usuario"
+            Centro_Costos = Clear
+            Cancel = True
+        End If
+    Else
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Centro de Costos", "Nombre Centro de Costos"), 450, 350, 2)
+        If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Centro_Costos
+
+        LookupForm.txtFiltro3 = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_CentroCostos", _
+                                        "Centro_Costos", _
+                                        "Centro_Costos", _
+                                        Array( _
+                                        Array("Centro_Costos", 80), _
+                                        Array("Nombre_cCostos", 150), _
+                                        Array("Activo", 0)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            IdCentro_Costos = ReturnValue
+            Centro_Costos = CDA_BuscarValores("BD_Catalogos", "TBcat_CentroCostos", ReturnValue, "Centro_Costos", _
+                "Nombre_cCostos")
+        Else
+            IdCentro_Costos = Clear
+            Centro_Costos = Clear
+            Cancel = True
+        End If
+        If Centro_Costos = "Nothing" Then
+            IdCentro_Costos = Clear
+            Centro_Costos = Clear
+            MsgBox "No se encontro el centro de costos.", vbCritical, "Usuario"
+            Cancel = True
+        End If
+    End If
+End Sub
+'-------------------------------------------------
+' --- Parametros de la Ficha de Empleados
+'-------------------------------------------------
+Private Sub UserForm_Initialize()
+Call InitialParam
+End Sub
+
+Private Sub fmbSelectedBoton(nmBoton As String)
+    If fmbBasicos.Name = nmBoton Then fmbBasicos.Visible = False Else fmbBasicos.Visible = True
+    If fmbContacto.Name = nmBoton Then fmbContacto.Visible = False Else fmbContacto.Visible = True
+    If fmbContrato.Name = nmBoton Then fmbContrato.Visible = False Else fmbContrato.Visible = True
+    If fmbAfiliacion.Name = nmBoton Then fmbAfiliacion.Visible = False Else fmbAfiliacion.Visible = True
+    If fmbPago.Name = nmBoton Then fmbPago.Visible = False Else fmbPago.Visible = True
+    If fmbNotas.Name = nmBoton Then fmbNotas.Visible = False Else fmbNotas.Visible = True
+    If fmbDocumentacion.Name = nmBoton Then fmbDocumentacion.Visible = False Else fmbDocumentacion.Visible = True
+End Sub
+
+Private Sub InitialParam()
+    Paginas.Style = fmTabStyleNone
+    Paginas.Value = 0
+    fmbBasicos.Visible = False
+    Estado_Contrato.Value = "PENDIENTE"
+    
+    ' --- Pintar campos obligatorios
+    Call validStep(Paginas.Pages("Basicos"))
+    Call validStep(Paginas.Pages("Contacto"))
+    Call validStep(Paginas.Pages("Contrato"))
+    Call validStep(Paginas.Pages("Pago"))
+    
+    ' --- Cargar datos a los ComboBox
+    Call CargarComboBox(Tipo_Documento, "BD_Catalogos", "TBcat_TipDocIdentificacion", "Doc_Identificacion", , False)
+    Call CargarComboBox(Tipo_Sangre, "BD_Catalogos", "TBcat_TipoSangre", "Tipo_Sangre", , False)
+    Call CargarComboBox(Sexo, "BD_Catalogos", "TBcat_Genero", "Sexo", , False)
+    Call CargarComboBox(Estado_Civil, "BD_Catalogos", "TBcat_EstadoCivil", "Estado_Civil", , False)
+    Call CargarComboBox(Nivel_Educativo, "BD_Catalogos", "TBcat_NivelEducativo", "Nivel_Educativo", , False)
+    Call CargarComboBox(Empresa, "BD_Catalogos", "TBcat_Empresas", "Nombre_Empresa", , False)
+    Call CargarComboBox(Tipo_Contrato, "BD_Catalogos", "TBcat_TipoContrato", "Tipo_Contrato", , False)
+    Call CargarComboBox(Tipo_Vinculacion, "BD_Catalogos", "TBcat_TipoVinculacion", "Tipo_Vinculacion", , False)
+    Call CargarComboBox(Tipo_Salario, "BD_Catalogos", "TBcat_TipoSalario", "Tipo_Salario", , False)
+    Call CargarComboBox(Jornada, "BD_Catalogos", "TBcat_Jornada", "Jornada", , False)
+    Call CargarComboBox(Auxilio_Transporte, "BD_Catalogos", "TBcat_AuxilioTransporte", "Auxilio_Transporte", , False)
+    Call CargarComboBox(Forma_Pago, "BD_Catalogos", "TBcat_FormasPago", "Forma_Pago", , False)
+    Call CargarComboBox(Tipo_Cuenta, "BD_Catalogos", "TBcat_TipoCuentaBancaria", "Tipo_Cuenta", , False)
+    Call CargarComboBox(Nivel_Riesgo, "BD_Catalogos", "TBcat_NivelRiesgo", "Nivel_Riesgo", , False)
+End Sub
+

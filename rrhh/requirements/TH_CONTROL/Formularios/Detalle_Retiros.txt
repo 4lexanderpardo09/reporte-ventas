@@ -1,0 +1,397 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Detalle_Retiros 
+   Caption         =   "Detalle Retiros"
+   ClientHeight    =   5475
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   7428
+   OleObjectBlob   =   "Detalle_Retiros.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Detalle_Retiros"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Private mRbEmp As String
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+    
+    '--- UserForm ---
+    Private Sub UserForm_Initialize()
+        InitialParam
+    End Sub
+    
+    '--- Eventos change ---
+    Private Sub Concepto_Change()
+        Concepto = UCase(Concepto)
+        If Concepto <> "" Then
+            Concepto.BackColor = VBA.RGB(255, 255, 255)
+        End If
+    End Sub
+    Private Sub EstadoPz_Change()
+        EstadoPz.Value = UCase(EstadoPz.Value)
+        If EstadoPz.Value <> "" Then
+            EstadoPz.MatchRequired = True
+        Else
+            EstadoPz.MatchRequired = False
+        End If
+    End Sub
+    Private Sub Estado_Change()
+        Estado = UCase(Estado)
+        If Estado.Value <> "" Then
+            Estado.MatchRequired = True
+        Else
+            Estado.MatchRequired = False
+        End If
+    End Sub
+    Private Sub Liquidacion_Change()
+        Liquidacion = UCase(Liquidacion)
+    End Sub
+    Private Sub Novedad_Change()
+        Novedad = UCase(Novedad)
+        If Novedad <> "" Then
+            Novedad.BackColor = VBA.RGB(255, 255, 255)
+        End If
+    End Sub
+    Private Sub TipRetiroMod_Change()
+        TipRetiroMod = UCase(TipRetiroMod)
+        If TipRetiroMod <> "" Then
+            TipRetiroMod.BackColor = VBA.RGB(255, 255, 255)
+        End If
+        If TipRetiroMod <> "" Then
+            TipRetiroMod.MatchRequired = True
+        Else
+            TipRetiroMod.MatchRequired = False
+        End If
+    End Sub
+    Private Sub EstadoPago_Change()
+        EstadoPago.Value = UCase(EstadoPago.Value)
+        If EstadoPago.Value <> "" Then
+            EstadoPago.MatchRequired = True
+        Else
+            EstadoPago.MatchRequired = False
+        End If
+    End Sub
+    Private Sub Paginas_Change()
+         If Paginas.Value <> 3 Then executeLoadDoc "Cancelar"
+    End Sub
+    
+    '--- Eventos BeforeUpdate ---
+    Private Sub FechaFn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaFn = Funcion_DateBox(FechaFn, exFe)
+        FechaFn.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+    Private Sub FechaActualiza_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaActualiza = Funcion_DateBox(FechaActualiza, exFe)
+        FechaActualiza.BackColor = VBA.RGB(255, 255, 255)
+        Cancel = exFe
+    End Sub
+    Private Sub Liquidacion_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Liquidacion <> "" Then Estado.Value = "LIQUIDADO"
+    End Sub
+    
+    '--- Eventos Click ---
+    Private Sub FechaActualiza_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        FechaActualiza = Date
+    End Sub
+    Private Sub cmdAdd_Click()
+        cmdAdd.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            catDocLoad
+        cmdAdd.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub dataCatDoc_ItemClick(ByVal Item As MSComctlLib.ListItem)
+        executeLoadDoc dataCatDoc.SelectedItem
+    End Sub
+    Private Sub cmdDelete_Click()
+        cmdDelete.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            If mRbEmp = "" Then defRB Cedula
+            If mRbEmp = "Nothing" Then Exit Sub
+            Call EliminarDocumentosCarpetas(docData, mRbEmp)
+            cmdRefresh_Click
+        cmdDelete.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub cmdRefresh_Click()
+        cmdRefresh.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            LoadDocNovedades Codigo, Cedula, docData, False
+        cmdRefresh.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_DblClick()
+        If docData.SelectedItem Is Nothing Then Exit Sub
+        openDoc docData.SelectedItem.ListSubItems(docData.ColumnHeaders("Ruta_Archivo").Index - 1)
+    End Sub
+    Private Sub cmdPdf_Click()
+        cmdPdf.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            openMasiveDoc
+        cmdPdf.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_ColumnClick(ByVal ColumnHeader As MSComctlLib.ColumnHeader)
+        executeColumnAction ColumnHeader.Key
+    End Sub
+    
+    '--- Eventos Key ---
+    Private Sub docData_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+        If KeyCode = vbKeyReturn Then
+            KeyCode = 0
+            Call docData_DblClick
+        End If
+    End Sub
+    
+    '--- Eventos botones del formulario
+    Private Sub LB_Auditoria_Click()
+        Call BD_ConectarRetiros
+        Dim CodNov As String
+        Call InitialParam_AudNovedad("BD_Retiros", "Auditoria_Retiros", "'" & Codigo & "'")
+    End Sub
+    Private Sub btnActualizar_Click()
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("RETIROS", "MODIFICACION", "LIQUIDACION")
+            If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+        
+        ' --- Accion
+            Call Registrar_LiquidacionRetiros
+            Call Cargar_LiquidacionRetiros("'" & Codigo & "'")
+        '    Call FiltrarRetiros
+Final:
+    End Sub
+    Private Sub BtnEliminar_Click()
+        Dim ColorModificar As Variant
+        ColorModificar = VBA.RGB(255, 255, 255)
+        
+        If BtnEliminar.Caption = "Cancelar" Then
+            Novedad.BackColor = ColorModificar
+            FechaFn.BackColor = ColorModificar
+            Concepto.BackColor = ColorModificar
+            'Desbloquear
+            Novedad.Locked = True
+            FechaFn.Locked = True
+            Concepto.Locked = True
+            
+            TipRetiro.Visible = True
+            TipRetiroMod.Value = Clear
+            TipRetiroMod.Visible = False
+            
+        
+            If PublicVariants_Condicional = "" Then
+                On Error Resume Next
+                Call CancelarMod_Retiros
+                On Error GoTo 0
+            End If
+            BtnEliminar.Caption = "Eliminar"
+            PublicVariants_Condicional = ""
+        Else
+            ' --- Inicio_Verificar permisos --- '
+                Call ParamPermiso("RETIROS", "ELIMINAR")
+                If Not ActivePerm.ActivoPermiso("ELIMINAR REGISTRO") Then ' --- Permiso solicitado
+                    MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                    GoTo Final
+                End If
+            ' --- Final_Verificar permisos --- '
+            
+            ' --- Accion
+            Dim Respuesta As VbMsgBoxResult
+            Respuesta = MsgBox("¿Desea eliminar la novedad " & Codigo & "?", vbYesNo + vbQuestion, Codigo)
+                If Respuesta = vbYes Then
+                    PublicVariants_TipNovedad = "RETIRO"
+                    Contraseña.Show
+                    Unload Me
+                End If
+        End If
+Final:
+    End Sub
+    Private Sub BtnModificar_Click()
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("RETIROS", "MODIFICACION", "BASICOS")
+            If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+        
+        ' --- Accion
+        Dim ColorModificar As Variant
+        ColorModificar = VBA.RGB(250, 248, 170)
+        
+        If Novedad.Locked = True Then
+            'Marcar lo que si se puede modificar
+            Novedad.BackColor = ColorModificar
+            FechaFn.BackColor = ColorModificar
+            Concepto.BackColor = ColorModificar
+            'Desbloquear
+            
+            Novedad.Locked = False
+            FechaFn.Locked = False
+            Concepto.Locked = False
+            
+            TipRetiro.Visible = False
+            TipRetiroMod.Value = TipRetiro.Value
+            TipRetiroMod.Visible = True
+        
+            BtnEliminar.Caption = "Cancelar"
+            
+        Else
+            Call ModificarRetiros
+        '    Call FiltrarRetiros
+            BD_Retiros.TotalReg = PublicVariants_ContadorUniversal
+            PublicVariants_Condicional = "Modificar"
+            Call BtnEliminar_Click
+            PublicVariants_Condicional = ""
+        End If
+Final:
+    End Sub
+    
+'---------------------------------------------------------------
+'--- Fin Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos privados del formulario
+'---------------------------------------------------------------
+    Private Sub InitialParam()
+        ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("RETIROS", "MODIFICACION", "LIQUIDACION")
+        If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+            Paginas.Pages(1).Visible = False
+        End If
+        Call ParamPermiso("RETIROS", "DOCUMENTACION")
+        If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+            Paginas.Pages(3).Visible = False
+        End If
+        ' --- Final_Verificar permisos --- '
+    
+        Paginas.Value = 0
+        PublicVariants_TipNovedad = "RETIRO"
+        Call Personalizar_DetalleNovedades
+        Call Listas_DetalleRetiros
+Final:
+    End Sub
+    Private Sub catDocLoad()
+        Dim db As New CDataAccess
+        Dim rs As ADODB.Recordset
+        
+        db.Initialize RedDataBase("BD_Catalogos")
+        db.TableName = "TBcat_CategoriaDocumentos"
+        
+        Set rs = db.SelectQuery("Tipo_Novedad", "RETIRO")
+        
+        With dataCatDoc
+            .SmallIcons = icoList
+            .ColumnHeaders.Clear
+            .ColumnHeaders.Add , "Categoria", "Categoria", .Width
+            .ListItems.Clear
+            Do Until rs.EOF
+                .ListItems.Add Text:=rs.Fields("Categoria_Documento"), SmallIcon:="PDF"
+                rs.MoveNext
+            Loop
+                .ListItems.Add Key:="Cancelar", Text:="Cancelar"
+                .ListItems("Cancelar").ForeColor = 5188334
+                .ListItems("Cancelar").Bold = True
+                .Top = (frm_cmdActionDoc.Top - .Height) + 6
+                .Left = cmdAdd.Left - (.Width / 2)
+                .Visible = True
+                frmdataCatDoc.Visible = True
+        End With
+    End Sub
+    Private Sub executeLoadDoc(ByVal Key As String)
+        Select Case Key
+            Case "Cancelar"
+                GoTo Final
+            Case Else
+                importDocNovedad "RETIROS", Cedula, Codigo, Key, "ED20261.0", True, , False
+                cmdRefresh_Click
+        End Select
+    
+Final:
+        dataCatDoc.Visible = False
+        frmdataCatDoc.Visible = False
+    End Sub
+    Private Sub openDoc(ByVal rtaBdoc As String)
+        Dim db As New CDataAccess
+        Dim rutacompleata As String, rutaemp As String
+        
+        If mRbEmp = "" Then defRB Cedula
+        If mRbEmp = "Nothing" Then Exit Sub
+
+        rutacompleata = mRbEmp & rtaBdoc
+
+    ' --- Verificar que exista la ruta
+        If Dir(rutacompleata) = "" Then
+                MsgBox "El archivo no existe: " & ruta, vbCritical
+                Exit Sub
+        End If
+    
+    ' --- Abrir archivo
+        Shell "explorer.exe """ & rutacompleata & """", vbNormalFocus
+    End Sub
+    
+    Private Sub defRB(ByVal nDoc As String)
+        mRbEmp = CDA_BuscarValores("BD_Empleados", _
+                                                                    "TB_SistemaEmpleados", _
+                                                                    nDoc, _
+                                                                    "Numero_Documento", _
+                                                                    "RutaBase_Documentacion")
+        
+        If mRbEmp = "Nothing" Then Exit Sub
+        
+        RedAcCnn
+        mRbEmp = RedAcceso & mRbEmp
+    End Sub
+    
+    Private Sub openMasiveDoc()
+        Dim i As Long
+        Dim rtaDoc As String
+        If docData.ListItems.Count < 0 Then Exit Sub
+        
+        For i = 1 To docData.ListItems.Count
+            If docData.ListItems(i).Checked = True Then
+                rtaDoc = docData.ListItems(i).ListSubItems((docData.ColumnHeaders("Ruta_Archivo").Index) - 1)
+                openDoc rtaDoc
+            End If
+        Next i
+    End Sub
+    
+    Private Sub executeColumnAction(ByVal Key As Variant)
+        With docData
+            Select Case Key
+                Case "Id"
+                    Dim i As Long
+                    Dim tf As Boolean
+                    For i = 1 To .ListItems.Count
+                            If .ListItems(i).Checked = True Then
+                                tf = True
+                                Exit For
+                            End If
+                    Next i
+                    For i = 1 To .ListItems.Count
+                            If tf Then .ListItems(i).Checked = False Else .ListItems(i).Checked = True
+                    Next i
+                Case Else
+                    .SortKey = .ColumnHeaders(Key).Index - 1
+                    If .SortOrder = lvwAscending Then
+                        .SortOrder = lvwDescending
+                    Else
+                        .SortOrder = lvwAscending
+                    End If
+                    .Sorted = True
+            End Select
+        End With
+    End Sub

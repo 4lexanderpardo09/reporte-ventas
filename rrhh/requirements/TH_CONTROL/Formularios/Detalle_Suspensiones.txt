@@ -1,0 +1,170 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Detalle_Suspensiones 
+   Caption         =   "Detalle Suspension"
+   ClientHeight    =   5076
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   7332
+   OleObjectBlob   =   "Detalle_Suspensiones.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Detalle_Suspensiones"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+Private Sub BtnEliminar_Click()
+Dim ColorModificar As Variant
+ColorModificar = VBA.RGB(255, 255, 255)
+
+If BtnEliminar.Caption = "Cancelar" Then
+    Novedad.BackColor = ColorModificar
+    FechaIn.BackColor = ColorModificar
+    FechaFn.BackColor = ColorModificar
+    Dias.BackColor = ColorModificar
+    Concepto.BackColor = ColorModificar
+    'Desbloquear
+    Novedad.Locked = True
+    FechaIn.Locked = True
+    FechaFn.Locked = True
+    Dias.Locked = True
+    Concepto.Locked = True
+
+    If PublicVariants_Condicional = "" Then
+        On Error Resume Next
+        Call CancelarMod_Suspensiones
+        On Error GoTo 0
+    End If
+    BtnEliminar.Caption = "Eliminar"
+    PublicVariants_Condicional = ""
+Else
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("SUSPENSIONES", "ELIMINAR")
+        If Not ActivePerm.ActivoPermiso("ELIMINAR REGISTRO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    ' --- Accion
+    Dim Respuesta As VbMsgBoxResult
+    Respuesta = MsgBox("¿Desea eliminar la novedad " & Codigo & "?", vbYesNo + vbQuestion, Codigo)
+        If Respuesta = vbYes Then
+            PublicVariants_TipNovedad = "SUSPENSION"
+            Contraseña.Show
+            Unload Me
+        End If
+End If
+Final:
+End Sub
+
+Private Sub BtnModificar_Click()
+' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("SUSPENSIONES", "MODIFICACION", "BASICOS")
+    If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+        MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+        GoTo Final
+    End If
+' --- Final_Verificar permisos --- '
+
+' --- Accion
+Dim ColorModificar As Variant
+ColorModificar = VBA.RGB(250, 248, 170)
+
+If Novedad.Locked = True Then
+    'Marcar lo que si se puede modificar
+    Novedad.BackColor = ColorModificar
+    Dias.BackColor = ColorModificar
+    FechaIn.BackColor = ColorModificar
+    FechaFn.BackColor = ColorModificar
+    Concepto.BackColor = ColorModificar
+    'Desbloquear
+    Novedad.Locked = False
+    FechaIn.Locked = False
+    FechaFn.Locked = False
+    Concepto.Locked = False
+    Dias.Locked = False
+    
+    BtnEliminar.Caption = "Cancelar"
+    
+Else
+    Call ModificarSuspensiones
+'    Call FiltrarSuspensiones
+    BD_Suspensiones.TotalReg = PublicVariants_ContadorUniversal
+    PublicVariants_Condicional = "Modificar"
+    Call BtnEliminar_Click
+    PublicVariants_Condicional = ""
+End If
+Final:
+End Sub
+
+Private Sub Concepto_Change()
+Concepto = UCase(Concepto)
+If Concepto <> "" Then
+    Concepto.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+Private Sub Dias_Change()
+Dias = Validacion_SoloNumero(Dias)
+If Dias <> "" Then
+    Dias.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+Private Sub Dias_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If Dias.Locked = False Then
+    If FechaIn.Text <> "" And Dias.Value <> "" Then
+        FechaFn.Text = CDate(FechaIn) + Dias - 1
+    End If
+End If
+End Sub
+Private Sub FechaIn_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If FechaIn.Value <> "" Then
+    If IsDate(FechaIn.Value) And FechaIn.Value >= #1/1/2024# Then
+        FechaIn.Value = Format(FechaIn.Value, "dd/mm/yyyy")
+    Else
+        MsgBox " Por favor, ingrese una fecha valida.", vbExclamation
+        FechaIn.Value = ""
+        Exit Sub
+    End If
+    FechaIn.BackColor = VBA.RGB(250, 250, 250)
+End If
+If FechaIn.Locked = False Then
+    If Dias.Text <> "" Then
+        FechaFn.Text = CDate(FechaIn) + Dias - 1
+    End If
+End If
+
+End Sub
+Private Sub FechaFn_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If FechaFn.Value <> "" Then
+    If IsDate(FechaFn.Value) And FechaFn.Value >= #1/1/2024# Then
+        FechaFn.Value = Format(FechaFn.Value, "dd/mm/yyyy")
+    Else
+        MsgBox " Por favor, ingrese una fecha valida.", vbExclamation
+        FechaFn.Value = ""
+        FechaFn.SetFocus
+        Exit Sub
+    End If
+    FechaFn.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub LB_Auditoria_Click()
+Call BD_ConectarSuspensiones
+Dim CodNov As String
+CodNov = "'" & Codigo & "'"
+Call InitialParam_AudNovedad("BD_Suspensiones", "Auditoria_Suspensiones", CodNov)
+End Sub
+
+Private Sub Novedad_Change()
+Novedad = UCase(Novedad)
+If Novedad <> "" Then
+    Novedad.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+Private Sub UserForm_Initialize()
+PublicVariants_TipNovedad = "SUSPENSION"
+Call Personalizar_DetalleNovedades
+End Sub

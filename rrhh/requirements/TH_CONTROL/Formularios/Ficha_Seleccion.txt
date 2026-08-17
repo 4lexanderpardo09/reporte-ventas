@@ -1,0 +1,1516 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Ficha_Seleccion 
+   ClientHeight    =   9105.001
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   12108
+   OleObjectBlob   =   "Ficha_Seleccion.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Ficha_Seleccion"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+'---- ---- ---- ---- ---- ---- ---- ---- -
+'---- Variables del Formulario ----
+'---- ---- ---- ---- ---- ---- ---- ---- -
+Private mDatos As Variant
+Private mTotalRegistros As Long
+Private mPaginaActual As Long
+Private mTotalPaginas As Long
+Private mRegistrosPorPagina As Long
+Private mnDoc As String
+Private mSQL As String
+
+' --- Parametrizacion de columnas ---
+Private mColumnDoc As Long
+Private mcolumnRtaBase As Long
+Private mcolumnGrup As Long
+Private mColumComplete As Long
+Private mColumColor As Long
+Private mColumnDIR As Long
+Private mColumnDocnm As Long
+Private mColumnDIRdoc As Long
+
+' --- Parametrizacion de colores ---
+Private Const mbgColorBloqueo = 16645629
+Private Const mfrColorBoloqueo = &H808080
+Private Const mfrNormalColor = &H80000012
+Private mgridColorRow As Variant
+
+' --- Condicionales ---
+Private mInicio As Boolean
+Private mOpen As Boolean
+Private mChangePage As Boolean
+Private mupdateData As Boolean
+Private mFclose As Boolean
+
+' --- Propiedades
+Public Property Let FichaClose(valor As Boolean)
+    mFclose = valor
+End Property
+
+
+
+' ---- Llamada al formulario
+Public Function CallFichaSelleccion( _
+                                                                                Optional ByRef nDoc As String, _
+                                                                                Optional ByVal idF As Long = 1, _
+                                                                                Optional ByVal OpenForm As Boolean = True, _
+                                                                                Optional ByVal vF As String = "FS20261.0")
+    
+    If nDoc <> "" Then
+        mnDoc = nDoc
+        mSQL = "SELECT * FROM TB_DetalleFichaSeleccion WHERE Numero_Documento = '" & nDoc & "' AND IdFicha = " & idF
+        Dim db As New CDataAccess
+        Dim rs As Recordset
+        
+        db.Initialize RedDataBase("BD_Empleados")
+        Set rs = db.ExecuteSQL("SELECT * FROM TB_FichasSeleccion WHERE Numero_Documento ='" & nDoc & "' AND IdFicha = " & idF)
+    
+        CargarDatosEnContenedor rs, frmEncabezado, False, True
+        CargarDatosEnContenedor rs, frmDatosAdicionales, False, True
+        
+        db.CloseBD
+    Else
+        mSQL = "SELECT * FROM TB_EstructuraFichaSeleccion WHERE Version = '" & vF & "'"
+    End If
+    
+    If OpenForm Then
+        mOpen = True
+        Me.Show vbModal = False
+    Else
+        mOpen = False
+    End If
+
+    InitialParam
+End Function
+
+
+
+'---- ---- ---- ---- ---- ---- ---- ---- -----------------
+'---- Procedimientos dentro del formulario ----
+'---- ---- ---- ---- ---- ---- ---- ---- -----------------
+
+
+
+Private Sub cmdCerrar_Click()
+    imgcmdCerrar.Visible = False
+    DoEvents
+        Unload Me
+    imgcmdCerrar.Visible = True
+    DoEvents
+End Sub
+
+Private Sub cmdCloseFicha_Click()
+    imgcmdCloseFicha.Visible = False
+    DoEvents
+        
+     If Estado = "Cerrado" Then GoTo Final
+    
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("FICHA_SELECCION", "CERRAR", ".")
+        If Not ActivePerm.ActivoPermiso("CERRAR FICHA") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+                
+    ClOpFicha Numero_Documento, IdFicha, frmGrid, True
+    
+Final:
+    imgcmdCloseFicha.Visible = True
+    DoEvents
+End Sub
+
+Private Sub cmdConsulta_Click()
+    imgcmdConsulta.Visible = False
+    DoEvents
+
+        Dim ReturnValue  As String
+        Dim datosExtra As Variant
+        Dim bloquear As Boolean
+
+        Call lkpStandar(Array("Numero de Documento", "Nombres", "Cargo"), 450, 400, 3)
+        LookupForm.txtFiltro4 = "En proceso"
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Empleados", _
+                                        "TB_FichasSeleccion", _
+                                        "Numero_Documento", _
+                                        "Numero_Documento", _
+                                        Array( _
+                                        Array("Numero_Documento", 80), _
+                                        Array("Nombres", 150), _
+                                        Array("Cargo", 150), _
+                                        Array("Estado", 0), _
+                                        Array("IdFicha", 0), _
+                                        Array("Fecha_Inicio", 0), _
+                                        Array("Fecha_Fin", 0)), _
+                                        Array("IdFicha", "Fecha_Inicio", "Fecha_Fin", "Estado"), _
+                                        datosExtra _
+                                            )
+        
+        If ReturnValue <> "" Then
+            mFclose = False
+             CallFichaSelleccion ReturnValue, datosExtra(0), False
+             If datosExtra(2) <> "" Then
+                Dias_Transcurridos = "Dias: " & Round(CDate(datosExtra(2)) - CDate(datosExtra(1)), 2)
+            Else
+                Dias_Transcurridos = "Dias: " & Round(Now - CDate(datosExtra(1)), 2)
+            End If
+            
+            If datosExtra(3) = "Cerrado" Then bloquear = True Else bloquear = False
+            
+        
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("FICHA_SELECCION", "MODIFICAR", ".")
+            If Not ActivePerm.ActivoPermiso("MODIFICAR ESTADO") Then ' --- Permiso solicitado
+                femp_lockedFicha True, frmGrid, bloquear
+            Else
+                femp_lockedFicha bloquear, frmGrid, bloquear
+            End If
+        ' --- Final_Verificar permisos --- '
+            
+        End If
+        
+    imgcmdConsulta.Visible = True
+    DoEvents
+End Sub
+
+' --- Siguiente Pagina
+Private Sub cmdNext_Click()
+     If mPaginaActual < mTotalPaginas Then
+        mChangePage = True
+        mPaginaActual = mPaginaActual + 1
+        CargarPagina
+        mChangePage = False
+    End If
+End Sub
+' --- Retroceder Pagina
+Private Sub cmdBack_Click()
+    If mPaginaActual > 1 Then
+        mChangePage = True
+        mPaginaActual = mPaginaActual - 1
+        CargarPagina
+        mChangePage = False
+    End If
+End Sub
+
+Private Sub cmdOpenFicha_Click()
+    imgcmdOpenFicha.Visible = False
+    DoEvents
+        
+     If Estado <> "Cerrado" Then GoTo Final
+    
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("FICHA_SELECCION", "ABRIR", ".")
+        If Not ActivePerm.ActivoPermiso("ABRIR FICHA") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+                
+    ClOpFicha Numero_Documento, IdFicha, frmGrid, False, True, True
+
+Final:
+
+    imgcmdOpenFicha.Visible = True
+    DoEvents
+End Sub
+
+' --- Botones de accion Abrir documento
+Private Sub gridCmd1_1_Click()
+    openDocument gridC2Row_1.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_2_Click()
+    openDocument gridC2Row_2.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_3_Click()
+    openDocument gridC2Row_3.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_4_Click()
+    openDocument gridC2Row_4.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_5_Click()
+    openDocument gridC2Row_5.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_6_Click()
+    openDocument gridC2Row_6.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_7_Click()
+    openDocument gridC2Row_7.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_8_Click()
+    openDocument gridC2Row_8.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_9_Click()
+    openDocument gridC2Row_9.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_10_Click()
+    openDocument gridC2Row_10.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_11_Click()
+    openDocument gridC2Row_11.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_12_Click()
+    openDocument gridC2Row_12.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_13_Click()
+    openDocument gridC2Row_13.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_14_Click()
+    openDocument gridC2Row_14.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_15_Click()
+    openDocument gridC2Row_15.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_16_Click()
+    openDocument gridC2Row_16.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_17_Click()
+    openDocument gridC2Row_17.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_18_Click()
+    openDocument gridC2Row_18.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_19_Click()
+    openDocument gridC2Row_19.Value, Numero_Documento, Simulation:=False
+End Sub
+Private Sub gridCmd1_20_Click()
+    openDocument gridC2Row_20.Value, Numero_Documento, Simulation:=False
+End Sub
+
+' --- Botones de accion Agregar documento
+Private Sub gridCmd2_1_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_1 = "" Then Exit Sub
+    If gridCbx_1 Then Exit Sub
+    ImportDocumet gridC1Row_1.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_2_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_2 = "" Then Exit Sub
+    If gridCbx_2 Then Exit Sub
+    ImportDocumet gridC1Row_2.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_3_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_3 = "" Then Exit Sub
+    If gridCbx_3 Then Exit Sub
+    ImportDocumet gridC1Row_3.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_4_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_4 = "" Then Exit Sub
+    If gridCbx_4 Then Exit Sub
+    ImportDocumet gridC1Row_4.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_5_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_5 = "" Then Exit Sub
+    If gridCbx_5 Then Exit Sub
+    ImportDocumet gridC1Row_5.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_6_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_6 = "" Then Exit Sub
+    If gridCbx_6 Then Exit Sub
+    ImportDocumet gridC1Row_6.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_7_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_7 = "" Then Exit Sub
+    If gridCbx_7 Then Exit Sub
+    ImportDocumet gridC1Row_7.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_8_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_8 = "" Then Exit Sub
+    If gridCbx_8 Then Exit Sub
+    ImportDocumet gridC1Row_8.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_9_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_9 = "" Then Exit Sub
+    If gridCbx_9 Then Exit Sub
+    ImportDocumet gridC1Row_9.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_10_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_10 = "" Then Exit Sub
+    If gridCbx_10 Then Exit Sub
+    ImportDocumet gridC1Row_10.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_11_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_11 = "" Then Exit Sub
+    If gridCbx_11 Then Exit Sub
+    ImportDocumet gridC1Row_11.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_12_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_12 = "" Then Exit Sub
+    If gridCbx_12 Then Exit Sub
+    ImportDocumet gridC1Row_12.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_13_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_13 = "" Then Exit Sub
+    If gridCbx_13 Then Exit Sub
+    ImportDocumet gridC1Row_13.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_14_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_14 = "" Then Exit Sub
+    If gridCbx_14 Then Exit Sub
+    ImportDocumet gridC1Row_14.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_15_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_15 = "" Then Exit Sub
+    If gridCbx_15 Then Exit Sub
+    ImportDocumet gridC1Row_15.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_16_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_16 = "" Then Exit Sub
+    If gridCbx_16 Then Exit Sub
+    ImportDocumet gridC1Row_16.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_17_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_17 = "" Then Exit Sub
+    If gridCbx_17 Then Exit Sub
+    ImportDocumet gridC1Row_17.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_18_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_18 = "" Then Exit Sub
+    If gridCbx_18 Then Exit Sub
+    ImportDocumet gridC1Row_18.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_19_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_19 = "" Then Exit Sub
+    If gridCbx_19 Then Exit Sub
+    ImportDocumet gridC1Row_19.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd2_20_Click()
+    If mFclose Then Exit Sub
+    If gridC1Row_20 = "" Then Exit Sub
+    If gridCbx_20 Then Exit Sub
+    ImportDocumet gridC1Row_20.Tag, Numero_Documento, IdFicha, "ED20261.0", Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+
+' --- Botones de accion Eliminar  documentos
+Private Sub gridCmd3_1_Click()
+    If gridCbx_1 Then Exit Sub
+    deleteDocument gridC1Row_1.Tag, gridC2Row_1.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_2_Click()
+    If gridCbx_2 Then Exit Sub
+    deleteDocument gridC1Row_2.Tag, gridC2Row_2.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_3_Click()
+    If gridCbx_3 Then Exit Sub
+    deleteDocument gridC1Row_3.Tag, gridC2Row_3.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_4_Click()
+    If gridCbx_4 Then Exit Sub
+    deleteDocument gridC1Row_4.Tag, gridC2Row_4.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_5_Click()
+    If gridCbx_5 Then Exit Sub
+    deleteDocument gridC1Row_5.Tag, gridC2Row_5.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_6_Click()
+    If gridCbx_6 Then Exit Sub
+    deleteDocument gridC1Row_6.Tag, gridC2Row_6.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_7_Click()
+    If gridCbx_7 Then Exit Sub
+    deleteDocument gridC1Row_7.Tag, gridC2Row_7.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_8_Click()
+    If gridCbx_8 Then Exit Sub
+    deleteDocument gridC1Row_8.Tag, gridC2Row_8.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_9_Click()
+    If gridCbx_9 Then Exit Sub
+    deleteDocument gridC1Row_9.Tag, gridC2Row_9.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_10_Click()
+    If gridCbx_10 Then Exit Sub
+    deleteDocument gridC1Row_10.Tag, gridC2Row_10.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_11_Click()
+    If gridCbx_11 Then Exit Sub
+    deleteDocument gridC1Row_11.Tag, gridC2Row_11.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_12_Click()
+    If gridCbx_12 Then Exit Sub
+    deleteDocument gridC1Row_12.Tag, gridC2Row_12.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_13_Click()
+    If gridCbx_13 Then Exit Sub
+    deleteDocument gridC1Row_13.Tag, gridC2Row_13.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_14_Click()
+    If gridCbx_14 Then Exit Sub
+    deleteDocument gridC1Row_14.Tag, gridC2Row_14.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_15_Click()
+    If gridCbx_15 Then Exit Sub
+    deleteDocument gridC1Row_15.Tag, gridC2Row_15.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_16_Click()
+    If gridCbx_16 Then Exit Sub
+    deleteDocument gridC1Row_16.Tag, gridC2Row_16.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_17_Click()
+    If gridCbx_17 Then Exit Sub
+    deleteDocument gridC1Row_17.Tag, gridC2Row_17.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_18_Click()
+    If gridCbx_18 Then Exit Sub
+    deleteDocument gridC1Row_18.Tag, gridC2Row_18.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_19_Click()
+    If gridCbx_19 Then Exit Sub
+    deleteDocument gridC1Row_19.Tag, gridC2Row_19.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCmd3_20_Click()
+    If gridCbx_20 Then Exit Sub
+    deleteDocument gridC1Row_20.Tag, gridC2Row_20.Value, Numero_Documento, Simulation:=False
+    If mupdateData Then InicializarGrid True
+End Sub
+
+' --- Completar documentos CheckBox
+Private Sub gridCbx_1_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(1) Then BloquearRow 1 Else BloquearRow 1, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_1.Tag, Numero_Documento, gridCbx_1, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+        
+End Sub
+Private Sub gridCbx_2_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(2) Then BloquearRow 2 Else BloquearRow 2, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_2.Tag, Numero_Documento, gridCbx_2, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_3_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(3) Then BloquearRow 3 Else BloquearRow 3, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_3.Tag, Numero_Documento, gridCbx_3, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_4_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(4) Then BloquearRow 4 Else BloquearRow 4, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_4.Tag, Numero_Documento, gridCbx_4, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_5_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(5) Then BloquearRow 5 Else BloquearRow 5, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_5.Tag, Numero_Documento, gridCbx_5, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_6_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(6) Then BloquearRow 6 Else BloquearRow 6, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_6.Tag, Numero_Documento, gridCbx_6, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_7_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(7) Then BloquearRow 7 Else BloquearRow 7, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_7.Tag, Numero_Documento, gridCbx_7, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_8_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(8) Then BloquearRow 8 Else BloquearRow 8, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_8.Tag, Numero_Documento, gridCbx_8, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_9_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(9) Then BloquearRow 9 Else BloquearRow 9, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_9.Tag, Numero_Documento, gridCbx_9, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_10_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(10) Then BloquearRow 10 Else BloquearRow 10, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_10.Tag, Numero_Documento, gridCbx_10, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_11_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(11) Then BloquearRow 11 Else BloquearRow 11, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_11.Tag, Numero_Documento, gridCbx_11, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_12_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(12) Then BloquearRow 12 Else BloquearRow 12, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_12.Tag, Numero_Documento, gridCbx_12, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_13_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(13) Then BloquearRow 13 Else BloquearRow 13, False
+
+    If Not mChangePage Then _
+        updateStatus gridC1Row_13.Tag, Numero_Documento, gridCbx_13, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+End Sub
+Private Sub gridCbx_14_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(14) Then BloquearRow 14 Else BloquearRow 14, False
+
+    If Not mChangePage Then _
+        updateStatus gridC1Row_14.Tag, Numero_Documento, gridCbx_14, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_15_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(15) Then BloquearRow 15 Else BloquearRow 15, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_15.Tag, Numero_Documento, gridCbx_15, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_16_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(16) Then BloquearRow 16 Else BloquearRow 16, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_16.Tag, Numero_Documento, gridCbx_16, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_17_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(17) Then BloquearRow 17 Else BloquearRow 17, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_17.Tag, Numero_Documento, gridCbx_17, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_18_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(18) Then BloquearRow 18 Else BloquearRow 18, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_18.Tag, Numero_Documento, gridCbx_18, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+Private Sub gridCbx_19_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(19) Then BloquearRow 19 Else BloquearRow 19, False
+
+    If Not mChangePage Then _
+        updateStatus gridC1Row_19.Tag, Numero_Documento, gridCbx_19, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+
+End Sub
+Private Sub gridCbx_20_Click()
+    If mInicio Then Exit Sub
+    If Not ResolveLockedrow(20) Then BloquearRow 20 Else BloquearRow 20, False
+    
+    If Not mChangePage Then _
+        updateStatus gridC1Row_20.Tag, Numero_Documento, gridCbx_20, Simulation:=False
+    
+    If mupdateData Then InicializarGrid True
+    
+End Sub
+
+'---- ---- ---- ---- ---- ---- ---- ---- ----
+'---- Procedimientos Generales----
+'---- ---- ---- ---- ---- ---- ---- ---- ----
+
+Private Sub InitialParam()
+If mOpen Then Call CargarIconosDesdeRuta(Icos, RedImageBase("cmdIcos") & "\", 20, 20, ".jpg")
+InicializarGrid
+End Sub
+
+Private Sub PressedButton(ByRef cmdPressed As MSForms.Label, ByRef keyIco As String)
+        If cmdPressed.Tag = "none" Then
+            cmdPressed.Picture = Icos.ListImages(UCase(keyIco & "pressed")).Picture
+            cmdPressed.Tag = "pressed"
+            DoEvents
+        Else
+            cmdPressed.Picture = Icos.ListImages(UCase(keyIco)).Picture
+            cmdPressed.Tag = "none"
+            DoEvents
+        End If
+End Sub
+
+
+'---- ---- ---- ---- ---- ---- ---- ---- ----------
+'---- Procedimientos Refentes al Grid----
+'---- ---- ---- ---- ---- ---- ---- ---- ----------
+
+Private Sub InicializarGrid(Optional ByVal MantenerPagina As Boolean = False)
+    Dim db As New CDataAccess
+    Dim rs As ADODB.Recordset
+    Dim i As Long
+    db.Initialize RedDataBase("BD_Empleados")
+    mInicio = True
+    Set rs = db.ExecuteSQL(mSQL)
+    
+    If Not rs.EOF Then
+        mDatos = rs.GetRows
+        mTotalRegistros = UBound(mDatos, 2) + 1
+        For i = 0 To rs.Fields.Count - 1
+            If rs.Fields(i).Name = "Documento" Then mColumnDoc = i
+            If rs.Fields(i).Name = "Grupo" Then mcolumnGrup = i
+            If rs.Fields(i).Name = "Ruta_Base" Then mcolumnRtaBase = i
+            If rs.Fields(i).Name = "Color_Documento" Then mColumColor = i
+            If rs.Fields(i).Name = "Completo" Then mColumComplete = i
+            If rs.Fields(i).Name = "Equivalencia_DIR" Then mColumnDIR = i
+            If rs.Fields(i).Name = "Documento" Then mColumnDocnm = i
+            If rs.Fields(i).Name = "DIR_Documento" Then mColumnDIRdoc = i
+        Next i
+    End If
+    
+    mRegistrosPorPagina = 20
+    If Not MantenerPagina Then mPaginaActual = 1
+    
+    CalcularTotalPaginas
+    CargarPagina
+    
+    rs.Close
+End Sub
+
+Private Sub CalcularTotalPaginas()
+    mTotalPaginas = (mTotalRegistros + mRegistrosPorPagina - 1) \ mRegistrosPorPagina
+End Sub
+
+
+Private Sub CargarPagina()
+
+    Dim inicio As Long
+    Dim fin As Long
+    Dim i As Long
+    Dim filaGrid As Long
+    Dim cmdControl As Control
+    Dim bgCtrl As Variant
+    
+    inicio = (mPaginaActual - 1) * mRegistrosPorPagina
+    fin = inicio + mRegistrosPorPagina - 1
+    
+    If fin > mTotalRegistros - 1 Then
+        fin = mTotalRegistros - 1
+    End If
+    
+    filaGrid = 1
+    Call ClearGrid
+    
+    For i = inicio To fin
+        ' --- Cargar Datos
+        CargarFilaEnGrid "gridC1Row_", filaGrid, i, mColumnDoc
+        If mcolumnRtaBase > 0 Then CargarFilaEnGrid "gridC2Row_", filaGrid, i, mcolumnRtaBase
+        If mColumComplete > 0 Then CargarFilaEnGrid "gridCbx_", filaGrid, i, mColumComplete
+        
+        ' --- Cargar Iconos de los botones
+        Set cmdControl = frmGrid.controls("gridCmd1_" & filaGrid)
+            cmdControl.Picture = Icos.ListImages("CMDPDF").Picture
+        Set cmdControl = frmGrid.controls("gridCmd2_" & filaGrid)
+            cmdControl.Picture = Icos.ListImages("CMDLOADDOC").Picture
+        Set cmdControl = frmGrid.controls("gridCmd3_" & filaGrid)
+            cmdControl.Picture = Icos.ListImages("CMDDELETEDOC").Picture
+        
+        ' --- Cargar cuadros de chequeo
+        Set cmdControl = frmGrid.controls("gridCbx_" & filaGrid)
+            cmdControl.Visible = True
+        
+       Set cmdControl = Nothing
+        
+        filaGrid = filaGrid + 1
+    Next i
+    TotalPages.Caption = "Pagina " & mPaginaActual & " / " & mTotalPaginas
+    mInicio = False
+End Sub
+
+Private Sub CargarFilaEnGrid( _
+                            ByRef baseName As String, _
+                            ByRef gridRow As Long, _
+                            ByRef dataRow As Long, _
+                            ByRef dataColum As Long)
+
+    Dim gridControl As Control
+    Dim nmControl As String
+    Dim Colorbg As Variant, ColorLock As Variant
+    Dim LockControl As Boolean
+
+    nmControl = baseName & gridRow
+    Set gridControl = frmGrid.controls(nmControl)
+    
+    If mColumComplete > 0 Then LockControl = mDatos(mColumComplete, dataRow) Else LockControl = False
+    
+    ColorRow dataRow
+    
+    Select Case TypeName(gridControl)
+        Case "TextBox", "Label"
+            If TypeName(gridControl) = "TextBox" Then gridControl.Value = mDatos(dataColum, dataRow) Else _
+                gridControl.Caption = mDatos(dataColum, dataRow)
+            
+            gridControl.Tag = dataRow
+        Case "CheckBox"
+            gridControl.Value = LockControl
+            If LockControl Then BloquearRow gridRow Else BloquearRow gridRow, False
+    End Select
+    
+End Sub
+
+Private Sub ColorRow(ByRef row As Long)
+    mgridColorRow = HexToColor(mDatos(mColumColor, row))
+End Sub
+
+Private Sub ClearGrid()
+    Dim ctrl As Control
+    
+    For Each ctrl In frmGrid.controls
+        Select Case TypeName(ctrl)
+            Case "TextBox"
+                ctrl.Value = Clear
+            Case "Label"
+                ctrl.Caption = Clear
+                ctrl.Picture = Nothing
+            Case "CheckBox"
+                ctrl.Visible = False
+        End Select
+        ctrl.BackColor = vbWhite
+    Next ctrl
+    
+End Sub
+
+Private Sub BloquearRow(ByRef row As Long, Optional ByVal Bolquear As Boolean = True)
+    Dim lblControl As MSForms.Label
+    Dim cmdAdd As MSForms.Label
+    Dim cmdDelete As MSForms.Label
+    Dim dataRow As Long
+    
+    Set lblControl = frmGrid.controls("gridC1Row_" & row)
+    Set txtControl = frmGrid.controls("gridC2Row_" & row)
+    Set cmdAdd = frmGrid.controls("gridCmd2_" & row)
+    Set cmdDelete = frmGrid.controls("gridCmd3_" & row)
+            
+    dataRow = lblControl.Tag
+            
+    If Bolquear Then
+        lblControl.BackColor = mbgColorBloqueo
+        lblControl.ForeColor = mfrColorBoloqueo
+        txtControl.ForeColor = mfrColorBoloqueo
+        cmdAdd.Tag = True
+        cmdDelete.Tag = True
+    Else
+        ColorRow dataRow
+        lblControl.BackColor = mgridColorRow
+        lblControl.ForeColor = mfrNormalColor
+        txtControl.ForeColor = mfrNormalColor
+        cmdAdd.Tag = False
+        cmdDelete.Tag = False
+    End If
+End Sub
+
+Private Function ResolveLockedrow(ByRef row As Long) As Boolean
+    
+    Dim cmdbol As MSForms.Label
+    Set cmdbol = frmGrid.controls("gridCmd2_" & row)
+    
+    If cmdbol.Tag Then ResolveLockedrow = True Else ResolveLockedrow = False
+    
+End Function
+
+
+
+'---- ---- ---- ---- ---- ---- ---- ---- -----------------------
+'---- Procedimientos Refentes a la base de datos ----
+'---- ---- ---- ---- ---- ---- ---- ---- -----------------------
+
+Private Sub ImportDocumet(ByRef dataRow As Long, _
+                         ByRef nDoc As String, _
+                         ByRef idF As Long, _
+                         ByRef vF As String, _
+                         Optional ByVal openFd As Boolean = True, _
+                         Optional ByVal rtaDoc As String, _
+                         Optional ByVal Simulation As Boolean = False)
+
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("FICHA_SELECCION", "MODIFICAR", ".")
+        If Not ActivePerm.ActivoPermiso("NUEVO DOCUMENTO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Salida
+        End If
+    ' --- Final_Verificar permisos --- '
+
+
+    On Error GoTo ErrHandler
+
+    Dim db As New CDataAccess
+    Dim cps As Variant, vls As Variant
+    Dim FilePath As String
+    Dim fd As FileDialog
+
+    Dim eqDIR As String, nmEmp As String
+    Dim rtaBemp As String, rtaBDIR As String, rtaBFn As String, rtaBFnDoc As String, rtaBDocDB As String
+    Dim nmDIR As Variant
+
+    Dim docDIR As Boolean
+    
+    Dim msSimulation As String, nDIR As String
+
+    Dim nmBDoc As String, nmCDoc As String, TipoArchivo As String
+    Dim RutaDestino As String, RutaArchivoFinal As String
+
+    mupdateData = False
+
+    ' --- VALIDACIONES INICIALES ---
+    If nDoc = "" Then Err.Raise 1001, , "Número de documento vacío"
+    If idF = 0 Then Err.Raise 1002, , "IdFicha inválido"
+
+    eqDIR = mDatos(mColumnDIR, dataRow)
+
+    Call RedAcCnn
+
+    ' --- OBTENER RUTAS ---
+    rtaBemp = CDA_BuscarValores("BD_Empleados", _
+                               "TB_SistemaEmpleados", _
+                               nDoc, _
+                               "Numero_Documento", _
+                               "RutaBase_Documentacion")
+
+    If rtaBemp = "Nothing" Then Err.Raise 1003, , "No se encontró ruta base del empleado"
+
+
+    rtaBDIR = CDA_BuscarValores("BD_Empleados", _
+                               "TB_EstructuraCarpetasEmpleados", _
+                               Array(eqDIR, vF), _
+                               Array("ID_Carpeta", "Version"), _
+                               "Ruta_Base", _
+                               Array("Nombre_Carpeta"), _
+                               nmDIR)
+
+    If rtaBDIR = "Nothing" Then Err.Raise 1004, , "No se encontró estructura de carpeta"
+
+    '---  SELECCIÓN DE ARCHIVO ---
+    If openFd Then
+
+        Set fd = Application.FileDialog(msoFileDialogFilePicker)
+
+        With fd
+            .Title = "Selecciona un archivo"
+            .AllowMultiSelect = False
+            .Filters.Clear
+            .Filters.Add "Archivos admitidos", "*.pdf; *.xlsx; *.xls; *.xlsm; *.docx; *.doc; *.png; *.jpg"
+
+            If .Show <> -1 Then GoTo Salida
+
+            FilePath = .SelectedItems(1)
+        End With
+
+    Else
+        FilePath = rtaDoc
+    End If
+
+    If Dir(FilePath) = "" Then Err.Raise 1005, , "El archivo no existe"
+
+    '--- DATOS DEL DOCUMENTO ---
+    nmBDoc = mDatos(mColumnDocnm, dataRow)
+    TipoArchivo = Mid(Dir(FilePath), InStrRev(Dir(FilePath), ".") + 1)
+    nmCDoc = nmBDoc & "." & TipoArchivo
+
+    nmEmp = CDA_BuscarValores("BD_Empleados", _
+                             "TB_CarpetasEmpleados", _
+                             nDoc, _
+                             "Numero_Documento", _
+                             "Nombres")
+
+    If nmEmp = "Nothing" Then Err.Raise 1006, , "No se encontró nombre del empleado"
+
+    '--- RUTAS FINALES ---
+
+    rtaFn = RedAcceso & rtaBemp & rtaBDIR & "\" & idF
+    RutaArchivoFinal = RutaDestino & "\" & nmCDoc
+    rtaBDocDB = rtaBDIR & "\" & idF & "\" & nmCDoc
+    rtaBFnDoc = rtaFn & "\" & nmCDoc
+
+    '--- VALIDAR DUPLICADO EN BD ---
+    Dim existe As Variant
+
+    existe = CDA_BuscarValores("BD_Empleados", _
+                              "TB_DocumentosEmpleados", _
+                              Array(nDoc, nmBDoc, idF), _
+                              Array("Numero_Documento", "Nombre_Archivo", "ID_Carpeta"), _
+                              "Numero_Documento")
+
+    If existe <> "Nothing" Then
+        Err.Raise 1007, , "El documento ya está registrado en la base de datos"
+    End If
+
+    '--- CREAR CARPETA SI NO EXISTE ---
+    docDIR = False
+    If Dir(rtaFn, vbDirectory) = "" Then
+            If Not Simulation Then
+                NewFolder eqDIR, nDoc, nmEmp, RedAcceso & rtaBemp, False, idF, True, False, False, nDIR
+                docDIR = True
+            Else
+                NewFolder eqDIR, nDoc, nmEmp, RedAcceso & rtaBemp, False, idF, True, False, False, nDIR, True
+            End If
+    Else
+        nDIR = mDatos(mColumnDIRdoc, dataRow)
+    End If
+
+    '---  VALIDAR DUPLICADO FÍSICO ---
+    If Dir(rtaBFnDoc) <> "" Then
+        Err.Raise 1008, , "El archivo ya existe en la carpeta destino"
+    End If
+
+    '--- COPIAR ARCHIVO ---
+    If Not Simulation Then
+        FileCopy FilePath, rtaBFnDoc
+        Auditotia_Empleados "NUEVO", nDoc, "GESTION_DOCUMENTAL"
+    Else
+        MsgBox "Simulación: Archivo copiado a: " & rtaBFnDoc, vbInformation, "Usuario"
+    End If
+
+    ' --- INSERT BD ---
+    db.Initialize RedDataBase("BD_Empleados")
+    db.TableName = "TB_DocumentosEmpleados"
+
+        cps = Array("Numero_Documento", "Nombres", "Nombre_Archivo", "Fecha_Cargue", "Tipo_Archivo", "ID_Carpeta", "Nombre_Carpeta", "Ruta_Archivo")
+        vls = Array(nDoc, nmEmp, nmBDoc, Now, TipoArchivo, nDIR, nmDIR(0), rtaBDocDB)
+
+    If Not Simulation Then
+        db.InsertRecord cps, vls
+    Else
+        For i = 0 To 7
+            msSimulation = msSimulation & vbCrLf & cps(i) & " | " & vls(i)
+        Next i
+        MsgBox "Simulacion insertar datos del documento: " & msSimulation, vbInformation, "Usuario"
+    End If
+
+    '--- UPDATE DETALLE ---
+
+    db.TableName = "TB_DetalleFichaSeleccion"
+
+    cps = Array("Ruta_Base")
+    vls = Array(rtaBDocDB)
+
+    If Not Simulation Then
+        db.UpdateRecord cps, _
+                        vls, _
+                        "Id", mDatos(0, dataRow)
+        
+        If docDIR Then
+            db.UpdateRecord Array("DIR_Documento"), _
+                                                    Array(nDIR), _
+                                                    Array("Numero_Documento", "Equivalencia_DIR"), _
+                                                    Array(nDoc, eqDIR)
+                                                    
+        End If
+    Else
+        For i = 0 To 0
+            msSimulation = vbCrLf & cps(i) & " | " & vls(i)
+        Next i
+        MsgBox "Simulacion actualizar ruta base: " & msSimulation, vbInformation, "Usuario"
+    End If
+
+    mupdateData = True
+    
+    ' --- ACTUALIZAR GRID
+Salida:
+    
+    On Error Resume Next
+    db.CloseBD
+    On Error GoTo 0
+    
+    Exit Sub
+
+ErrHandler:
+
+    MsgBox "Error en ImportDocumet: " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+
+Private Sub openDocument(ByRef rtaBdoc As String, ByRef nDoc As String, Optional ByVal Simulation As Boolean = False)
+    If rtaBdoc <> "" Then
+        Dim rtaBemp As String
+        Dim rtaDoc As String
+        
+        rtaBemp = CDA_BuscarValores("BD_Empleados", _
+                                                                                "TB_SistemaEmpleados", _
+                                                                                nDoc, _
+                                                                                "Numero_Documento", _
+                                                                                "RutaBase_Documentacion")
+        
+        If rtaBemp = "Nothing" Then Exit Sub
+        Call RedAcCnn
+        rtaDoc = RedAcceso & rtaBemp & rtaBdoc
+        
+        If Not Simulation Then
+            If Dir(rtaDoc) = "" Then
+                MsgBox "El archivo no existe: " & ruta, vbCritical, "Usuario"
+                Exit Sub
+            End If
+        ' Abrir archivo
+            Shell "explorer.exe """ & rtaDoc & """", vbNormalFocus
+        Else
+            MsgBox "Simulación, el documento a abrir es: " & vbCrLf & rtaDoc, vbInformation, "Usuario"
+        End If
+    End If
+End Sub
+
+
+Private Sub deleteDocument(ByRef dataRow As Long, _
+                                                                    ByRef rtaBdoc As String, _
+                                                                    ByRef nDoc As String, _
+                                                                    Optional ByVal Simulation As Boolean = False)
+    
+    
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("FICHA_SELECCION", "MODIFICAR", ".")
+        If Not ActivePerm.ActivoPermiso("ELIMINAR DOCUMENTO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Salida
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    
+    
+    mupdateData = False
+    If rtaBdoc <> "" Then
+    
+        Dim ElimDoc As VbMsgBoxResult
+        ElimDoc = MsgBox("¿Estas seguro de eliminar el documento?", vbQuestion + vbYesNo, "Usuario")
+        If ElimDoc = vbNo Then Exit Sub
+    
+        Dim rtaBemp As String
+        Dim rtaDoc As String
+        
+        rtaBemp = CDA_BuscarValores("BD_Empleados", _
+                                                                                "TB_SistemaEmpleados", _
+                                                                                nDoc, _
+                                                                                "Numero_Documento", _
+                                                                                "RutaBase_Documentacion")
+        
+        If rtaBemp = "Nothing" Then Exit Sub
+        Call RedAcCnn
+        rtaDoc = RedAcceso & rtaBemp & rtaBdoc
+        
+        If Not Simulation Then
+            If Dir(rtaDoc) = "" Then
+                MsgBox "El archivo no existe: " & ruta, vbCritical, "Usuario"
+                Exit Sub
+            End If
+        ' Eliminar  archivo
+        Kill rtaDoc
+        Auditotia_Empleados "ELIMINAR", nDoc, "GESTION_DOCUMENTAL"
+            
+        ' --- Acutualizar la base de datos ---
+        Dim db As New CDataAccess
+        db.Initialize RedDataBase("BD_Empleados")
+                
+        ' - Eliminar de la tabla TB_DocumentosEmpleados
+        db.TableName = "TB_DocumentosEmpleados"
+        db.DeleteWhere Array("Numero_Documento", "Ruta_Archivo"), Array(nDoc, rtaBdoc)
+        
+        ' - Actualizar la tabla TB_DetalleFichaSeleccion
+        db.TableName = "TB_DetalleFichaSeleccion"
+        db.UpdateRecord Array("Ruta_Base"), Array(Null), "Id", mDatos(0, dataRow)
+            
+        db.CloseBD
+        Else
+            Dim msgS As String
+            
+            msgS = "Simulación, el documento a eliminar es: " & vbCrLf & rtaDoc
+            
+            msgS = msgS & vbCrLf & _
+                            "Eliminar de la tabla TB_DocumentosEmpleados: " & vbCrLf & _
+                            "Numero_Documento | " & nDoc & vbCrLf & _
+                            "Ruta_Archivo | " & rtaBdoc
+            
+             msgS = msgS & vbCrLf & _
+                            "Eliminar de la tabla TB_DetalleFichaSeleccion: " & vbCrLf & _
+                            "Ruta_Base | " & Null & vbCrLf & _
+                            "Id | " & mDatos(0, dataRow)
+            
+            
+            MsgBox msgS, vbInformation, "Usuario"
+
+        End If
+        mupdateData = True
+    End If
+
+Salida:
+
+End Sub
+
+
+Private Sub updateStatus(ByRef dataRow As Long, _
+                                                                    ByRef nDoc As String, _
+                                                                    ByRef complete As Boolean, _
+                                                                    Optional ByVal Simulation As Boolean = False)
+        
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("FICHA_SELECCION", "MODIFICAR", ".")
+        If Not ActivePerm.ActivoPermiso("MODIFICAR ESTADO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Salida
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    mupdateData = False
+    Dim db As New CDataAccess
+    db.Initialize RedDataBase("BD_Empleados")
+    db.TableName = "TB_DetalleFichaSeleccion"
+    
+    If Not Simulation Then
+        db.UpdateRecord Array("Completo"), Array(complete), "Id", mDatos(0, dataRow)
+        Auditotia_Empleados "MODIFICAR", nDoc, "FICHA_SELECCION"
+    Else
+        Dim msgS As String
+        
+        msgS = "Simulación, actualizar estado de documento: " & vbCrLf & _
+                        "Completo | " & complete & vbCrLf & _
+                        "Where Id = " & mDatos(0, dataRow)
+        
+        MsgBox msgS, vbInformation, "Usuario"
+    End If
+
+    mupdateData = True
+    db.CloseBD
+    
+Salida:
+    
+End Sub
+
+Private Sub ClOpFicha(ByRef nDoc As String, _
+                                                    ByRef idF As Long, _
+                                                    ByRef contenedor As Object, _
+                                                    Optional ByVal bloquear As Boolean = True, _
+                                                    Optional ByVal SaltarComprobacion As Boolean = False, _
+                                                    Optional ByVal UpdateRecord As Boolean = True, _
+                                                    Optional ByVal vF As String = "FS20261.0")
+    
+    Dim complete As Boolean
+    Dim ctrl As Control
+    Dim i As Long
+
+    
+    complete = True
+    ' ---- Comprobar que la ficha este completa
+    If Not SaltarComprobacion Then
+        For Each ctrl In contenedor.controls
+            If Not complete Then Exit For
+                Select Case TypeName(ctrl)
+                    Case "CheckBox"
+                        If Not ctrl.Value Then complete = False
+                End Select
+        Next ctrl
+    
+        If Not complete Then
+            MsgBox "La ficha de selección no esta completa.", vbExclamation, "Usuario"
+            Exit Sub
+        End If
+    End If
+    
+    ' ---- Inhabilitar los controles para funcionamiento
+    femp_lockedFicha bloquear, contenedor, bloquear
+    
+   ' --- Actualizar estado de la ficha en la base de datos
+    If Not UpdateRecord Then Exit Sub
+    Dim db As New CDataAccess
+    Dim cps As Variant, vls As Variant
+    
+    cps = Array("Estado", "Fecha_Fin")
+    
+    If bloquear Then vls = Array("Cerrado", Now) Else vls = Array("En proceso", Null)
+    
+    db.Initialize RedDataBase("BD_Empleados")
+    db.TableName = "TB_FichasSeleccion"
+    
+    db.UpdateRecord cps, vls, Array("Numero_Documento", "IdFicha"), Array(nDoc, idF)
+    
+    If bloquear Then
+        Auditotia_Empleados "CERRAR", nDoc, "FICHA_SELECCION"
+        MsgBox "La ficha fue cerrada correctamente.", vbInformation, "Usuario"
+    Else
+        Auditotia_Empleados "ABRIR", nDoc, "FICHA_SELECCION"
+        MsgBox "La ficha fue abierta correctamente.", vbInformation, "Usuario"
+    End If
+    
+    CallFichaSelleccion nDoc, idF, False
+    
+    db.CloseBD
+
+End Sub
+
+Public Sub femp_lockedFicha(ByRef bloquear As Boolean, _
+                                                                    ByRef contenedor As Object, _
+                                                                    ByRef mbloq As Boolean)
+    Dim ctrl As Control
+    For Each ctrl In contenedor.controls
+        Select Case TypeName(ctrl)
+            Case "CheckBox"
+                ctrl.Enabled = Not bloquear
+        End Select
+    Next ctrl
+    
+    mFclose = mbloq
+    
+End Sub
+
+Private Sub ImportDocumet_Version_1(ByRef dataRow As Long, _
+                                                                ByRef nDoc As String, _
+                                                                ByRef idF As Long, _
+                                                                ByRef vF As String, _
+                                                                Optional ByVal openFd As Boolean = True, _
+                                                                Optional ByVal rtaDoc As String, _
+                                                                Optional ByVal Simulation As Boolean = True)
+    
+    Dim db As New CDataAccess
+    Dim cps  As Variant, vls As Variant, FilePath As Variant
+    Dim fd As FileDialog
+    Dim eqDIR As String, nmEmp As String, nDIR As String
+    Dim rtaBemp As String, rtaBDIR As String, rtaBFn As String, rtaBFnDoc As String, rtaBDocDB As String
+    Dim nmBDoc As String, nmCDoc As String, TipoArchivo As String, nmDIR As Variant
+    
+    Dim RutaDestino As String, RootBaseDir As String, NombreArchivo As String, Mensaje As String
+    Dim i As Long
+    
+    
+
+    eqDIR = mDatos(mColumnDIR, dataRow)
+    
+    Call RedAcCnn
+    
+    rtaBemp = CDA_BuscarValores("BD_Empleados", _
+                                                                        "TB_SistemaEmpleados", _
+                                                                        nDoc, _
+                                                                        "Numero_Documento", _
+                                                                        "RutaBase_Documentacion" _
+                                                                        )
+    
+    rtaBDIR = CDA_BuscarValores("BD_Empleados", _
+                                                                        "TB_EstructuraCarpetasEmpleados", _
+                                                                        Array(eqDIR, vF), _
+                                                                        Array("ID_Carpeta", "Version"), _
+                                                                        "Ruta_Base", _
+                                                                        Array("Nombre_Carpeta"), _
+                                                                        nmDIR _
+                                                                        )
+
+    
+    
+    rtaFn = RedAcceso & rtaBemp & rtaBDIR & "\" & idF
+    
+        On Error Resume Next
+    ' --- Crear cuadro de diálogo
+    Set fd = Application.FileDialog(msoFileDialogFilePicker)
+    With fd
+        .Title = "Selecciona un archivo"
+        .AllowMultiSelect = False
+        .Filters.Clear
+        .Filters.Add "Todos los archivos admitidos", "*.pdf; *.xlsx; *.xls; *.xlsm; *.docx; *.doc; *.png; *.jpg; *.jpeg; *.bmp"
+        .Filters.Add "Archivos PDF", "*.pdf"
+        .Filters.Add "Archivos Excel", "*.xlsx; *.xls; *.xlsm"
+        .Filters.Add "Archivos Word", "*.docx; *.doc"
+        .Filters.Add "Imágenes", "*.png; *.jpg; *.jpeg; *.bmp"
+
+        ' --- Mostrar diálogo
+        
+        
+        If openFd Then
+            If .Show = -1 Then
+                FilePath = .SelectedItems(1)
+            Else
+                GoTo Final
+            End If
+        Else
+            FilePath = rtaDoc
+        End If
+    End With
+    
+    nmBDoc = mDatos(mColumnDocnm, dataRow)
+    TipoArchivo = Mid(Dir(FilePath), InStrRev(Dir(FilePath), ".") + 1)
+    nmCDoc = mDatos(mColumnDocnm, dataRow) & "." & TipoArchivo
+    
+    nmEmp = CDA_BuscarValores("BD_Empleados", _
+                                                                            "TB_CarpetasEmpleados", _
+                                                                            nDoc, _
+                                                                            "Numero_Documento", _
+                                                                            "Nombres" _
+                                                                            )
+    
+    rtaBDocDB = rtaBDIR & "\" & idF & "\" & nmCDoc
+    
+    ' --- Creación (Si no existe) de carpeta y copia del documento
+    If Dir(rtaFn, vbDirectory) = "" Then
+            If Not Simulation Then
+
+                NewFolder eqDIR, nDoc, nmEmp, RedAcceso & rtaBemp, False, idF, True, False, False, nDIR
+                
+            Else
+                MsgBox "Simulación: carpeta creada correctamente.", vbInformation, "Usuario"
+            End If
+            
+            CreateFolder = True
+    End If
+    rtaBFnDoc = rtaFn & "\" & nmCDoc
+    
+    ' --- Copiar el archivo
+    If Not Simulation Then FileCopy FilePath, rtaBFnDoc Else MsgBox "Simulación: Documento copiado correctamente." & vbCrLf & rtaBFnDoc, vbInformation, "Usuario"
+
+    
+    ' --- Registro en Base de Datos
+    db.Initialize RedDataBase("BD_Empleados")
+    db.TableName = "TB_DocumentosEmpleados"
+    
+    
+    ' --- 1. Registro de la Carpeta de ser el caso
+        
+        cps = Array("Numero_Documento", "Nombres", "Nombre_Archivo", "Fecha_Cargue", "Tipo_Archivo", "ID_Carpeta", "Nombre_Carpeta", "Ruta_Archivo")
+        vls = Array(nDoc, nmEmp, nmBDoc, Now, TipoArchivo, nDIR, nmDIR(0), rtaBDocDB)
+        If Not Simulation Then
+            
+            db.InsertRecord cps, vls ' ---> Insertar el documento a la base de datos
+            
+            db.TableName = "TB_DetalleFichaSeleccion"
+            
+            cps = Array("Ruta_Base")
+            vls = Array(rtaBDocDB)
+            
+            db.UpdateRecord cps, vls, "Id", mDatos(0, dataRow) ' ---> Insertar el documento a la base de datos
+            
+        Else
+            For i = 0 To 7
+                ms = ms & vbCrLf & cps(i) & " | " & vls(i)
+            Next i
+            
+            cps = Array("Ruta_Base")
+            vls = Array(rtaBDocDB)
+            
+            MsgBox "Simulacion insertar datos del documento: " & ms, vbInformation, "Usuario"
+            
+            ms = Clear
+            For i = 0 To 0
+                ms = ms & vbCrLf & cps(i) & " | " & vls(i)
+            Next i
+            
+            MsgBox "Simulacion, modificar ruta base ID: " & mDatos(0, dataRow) & ms, vbInformation, "Usuario"
+                 
+        End If
+
+
+GoTo Final
+Final:
+    db.CloseBD
+End Sub
+
+

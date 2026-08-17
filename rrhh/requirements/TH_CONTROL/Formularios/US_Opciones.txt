@@ -1,0 +1,39 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} US_Opciones 
+   Caption         =   "Opciones"
+   ClientHeight    =   4080
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   3084
+   OleObjectBlob   =   "US_Opciones.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "US_Opciones"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Private Sub Datos_DblClick()
+
+    Select Case Datos.ListItems(Datos.SelectedItem.Index)
+        Case "Mostrar Hojas"
+            ActiveWindow.DisplayWorkbookTabs = True
+        Case "Ocultar Hojas"
+            ActiveWindow.DisplayWorkbookTabs = False
+        Case "Ocultar Ribbon"
+            Application.ExecuteExcel4Macro "SHOW.TOOLBAR(""Ribbon"", False)"
+            Application.DisplayFormulaBar = False
+            Application.DisplayStatusBar = False
+            
+        Case "Mostrar Ribbon"
+            Application.ExecuteExcel4Macro "SHOW.TOOLBAR(""Ribbon"", True)"
+            Application.DisplayFormulaBar = True
+            Application.DisplayStatusBar = True
+            
+        Case "Cambiar Usuario"
+            Login.Show
+            Me.Hide
+            
+    End Select
+
+End Sub

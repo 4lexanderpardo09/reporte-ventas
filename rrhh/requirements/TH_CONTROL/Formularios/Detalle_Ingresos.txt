@@ -1,0 +1,384 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Detalle_Ingresos 
+   Caption         =   "Detalle Novedad Ingresos"
+   ClientHeight    =   5472
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   7416
+   OleObjectBlob   =   "Detalle_Ingresos.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Detalle_Ingresos"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+Private Sub BsInformacion_Click()
+
+End Sub
+
+Private Sub btnActualizar_Click()
+' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("INGRESOS", "MODIFICACION", "AFILIACION")
+    If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+        MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+        GoTo Final
+    End If
+' --- Final_Verificar permisos --- '
+
+'--- Accion
+Call Registrar_AfiliacionIngresos
+Call Cargar_AfiliacionIngresos
+Final:
+End Sub
+
+Private Sub BtnEliminar_Click()
+Dim ColorModificar As Variant
+ColorModificar = VBA.RGB(255, 255, 255)
+
+If BtnEliminar.Caption = "Cancelar" Then
+    Cedula.BackColor = ColorModificar
+    Nombre.BackColor = ColorModificar
+    Novedad.BackColor = ColorModificar
+    FechaIn.BackColor = ColorModificar
+    Regional.BackColor = ColorModificar
+    CodigoAsesor.BackColor = ColorModificar
+    Salario.BackColor = ColorModificar
+    Empresa.BackColor = ColorModificar
+    Cargo.BackColor = ColorModificar
+    Concepto.BackColor = ColorModificar
+    'Desbloquear
+    Cedula.Locked = True
+    Nombre.Locked = True
+    Novedad.Locked = True
+    FechaIn.Locked = True
+    Regional.Locked = True
+    CodigoAsesor.Locked = True
+    Salario.Locked = True
+    Empresa.Locked = True
+    Cargo.Locked = True
+    Concepto.Locked = True
+    
+    Cargo.Visible = True
+    CargoMod.Value = Clear
+    CargoMod.Visible = False
+
+    Regional.Visible = True
+    RegionalMod.Value = Clear
+    RegionalMod.Visible = False
+    
+    EmpresaMod.Visible = False
+    EmpresaMod.Value = Clear
+    Empresa.Visible = True
+    
+    If PublicVariants_Condicional = "" Then
+        On Error Resume Next
+            Call CancelarMod_Ingresos
+        On Error GoTo 0
+    End If
+    BtnEliminar.Caption = "Eliminar"
+    PublicVariants_Condicional = ""
+Else
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INGRESOS", "ELIMINAR")
+        If Not ActivePerm.ActivoPermiso("ELIMINAR REGISTRO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    ' --- Accion
+    Dim Respuesta As VbMsgBoxResult
+    Respuesta = MsgBox("¿Desea eliminar la novedad " & Codigo & "?", vbYesNo + vbQuestion, Codigo)
+        If Respuesta = vbYes Then
+            PublicVariants_TipNovedad = "INGRESO"
+            Contraseña.Show
+            Unload Me
+        End If
+End If
+
+Final:
+
+End Sub
+
+Private Sub BtnModificar_Click()
+' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("INGRESOS", "MODIFICACION", "BASICOS")
+    If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+        MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+        GoTo Final
+    End If
+' --- Final_Verificar permisos --- '
+
+' --- Accion
+Dim ColorModificar As Variant
+ColorModificar = VBA.RGB(250, 248, 170)
+
+If Cedula.Locked = True Then
+    'Marcar lo que si se puede modificar
+    Cedula.BackColor = ColorModificar
+    Nombre.BackColor = ColorModificar
+    Novedad.BackColor = ColorModificar
+    FechaIn.BackColor = ColorModificar
+    CodigoAsesor.BackColor = ColorModificar
+    Salario.BackColor = ColorModificar
+    Empresa.BackColor = ColorModificar
+    Concepto.BackColor = ColorModificar
+    'Desbloquear
+    Cedula.Locked = False
+    Nombre.Locked = False
+    Novedad.Locked = False
+    FechaIn.Locked = False
+    Regional.Locked = False
+    CodigoAsesor.Locked = False
+    Salario.Locked = False
+    Empresa.Locked = False
+    Cargo.Locked = False
+    Concepto.Locked = False
+    
+    Cargo.Visible = False
+    CargoMod.Value = Cargo.Value
+    CargoMod.Visible = True
+    
+    Regional.Visible = False
+    RegionalMod.Value = Regional.Value
+    RegionalMod.Visible = True
+
+    
+    Empresa.Visible = False
+    EmpresaMod.Value = Empresa.Value
+    EmpresaMod.Visible = True
+    
+    BtnEliminar.Caption = "Cancelar"
+    
+Else
+    Call ModificarIngresos
+'    Call FiltrarIngresos
+    BD_Ingresos.TotalReg = PublicVariants_ContadorUniversal
+    PublicVariants_Condicional = "Modificar"
+    Call BtnEliminar_Click
+    PublicVariants_Condicional = ""
+End If
+
+Final:
+End Sub
+
+Private Sub CargoMod_Change()
+CargoMod = UCase(CargoMod)
+If CargoMod.Value <> "" Then
+    CargoMod.MatchRequired = True
+Else
+    CargoMod.MatchRequired = False
+End If
+End Sub
+
+Private Sub Cedula_Change()
+Cedula = Validacion_SoloNumero(Cedula)
+If Cedula.Locked = False And Cedula <> "" Then
+    Cedula.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub CodigoAsesor_Change()
+CodigoAsesor = Validacion_SoloNumero(CodigoAsesor)
+If CodigoAsesor.Locked = False And CodigoAsesor <> "" Then
+    CodigoAsesor.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub Concepto_Change()
+Concepto = UCase(Concepto)
+If Concepto.Value <> "" Then
+    Concepto.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub Datos_BeforeLabelEdit(Cancel As Integer)
+
+End Sub
+
+Private Sub EmpresaMod_Change()
+If EmpresaMod.Value <> "" Then
+    EmpresaMod.MatchRequired = True
+Else
+    EmpresaMod.MatchRequired = False
+End If
+End Sub
+
+Private Sub EPS_Change()
+If EPS.Value = "" Then
+    EPS.MatchRequired = False
+ Else
+    EPS.MatchRequired = True
+End If
+End Sub
+
+Private Sub EPS_Enter()
+Pr_EPS.Visible = False
+End Sub
+Private Sub EPS_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If EPS = "" Then Pr_EPS.Visible = True
+End Sub
+
+Private Sub AFP_Change()
+If AFP.Value = "" Then
+    AFP.MatchRequired = False
+ Else
+    AFP.MatchRequired = True
+End If
+End Sub
+
+Private Sub AFP_Enter()
+Pr_AFP.Visible = False
+End Sub
+Private Sub AFP_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If AFP = "" Then Pr_AFP.Visible = True
+End Sub
+
+Private Sub CCF_Change()
+If CCF.Value = "" Then
+    CCF.MatchRequired = False
+ Else
+    CCF.MatchRequired = True
+End If
+End Sub
+
+Private Sub CCF_Enter()
+Pr_CCF.Visible = False
+End Sub
+Private Sub CCF_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If CCF = "" Then Pr_CCF.Visible = True
+End Sub
+
+Private Sub CS_Change()
+If CS.Value = "" Then
+    CS.MatchRequired = False
+ Else
+    CS.MatchRequired = True
+End If
+End Sub
+
+Private Sub CS_Enter()
+Pr_CS.Visible = False
+End Sub
+Private Sub CS_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If CS = "" Then Pr_CS.Visible = True
+End Sub
+
+
+
+Private Sub FechaIn_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+If FechaIn.Value <> "" Then
+    If IsDate(FechaIn.Value) And FechaIn.Value >= #1/1/2024# Then
+        FechaIn.Value = Format(FechaIn.Value, "dd/mm/yyyy")
+    Else
+        MsgBox " Por favor, ingrese una fecha valida.", vbExclamation
+        FechaIn.Value = ""
+        FechaIn.SetFocus
+        Exit Sub
+    End If
+    FechaIn.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub LB_Auditoria_Click()
+Call BD_ConectarIngresos
+Dim CodNov As String
+CodNov = "'" & Codigo & "'"
+Call InitialParam_AudNovedad("BD_Ingresos", "Auditoria_Ingresos", CodNov)
+End Sub
+
+Private Sub Nombre_Change()
+Nombre = UCase(Nombre)
+If Nombre.Locked = False And Nombre <> "" Then
+    Nombre.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub Novedad_Change()
+Novedad = UCase(Novedad)
+If Novedad.Locked = False And Novedad <> "" Then
+    Novedad.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub Paginas_Change()
+
+End Sub
+
+Private Sub Pr_AFP_Click()
+AFP.SetFocus
+End Sub
+Private Sub Pr_CCF_Click()
+CCF.SetFocus
+End Sub
+Private Sub Pr_CS_Click()
+CS.SetFocus
+End Sub
+Private Sub Pr_EPS_Click()
+EPS.SetFocus
+End Sub
+
+Private Sub RegionalMod_Change()
+RegionalMod = UCase(RegionalMod)
+If RegionalMod <> "" Then
+    RegionalMod.MatchRequired = True
+Else
+    RegionalMod.MatchRequired = False
+End If
+End Sub
+
+Private Sub Salario_Change()
+Dim vl As Variant
+vl = Validacion_SoloNumero(Salario)
+On Error GoTo Error
+If vl <> "" Then Salario = Funcion_FormatConta(vl) Else Salario = vl
+Exit Sub
+Error:
+Salario = ""
+
+If Salario.Locked = False And Salario <> "" Then
+    Salario.BackColor = VBA.RGB(255, 255, 255)
+End If
+End Sub
+
+Private Sub TipIncentivo_Change()
+TipIncentivo = UCase(TipIncentivo)
+If TipIncentivo.Value <> "" Then
+    TipIncentivo.MatchRequired = True
+Else
+    TipIncentivo.MatchRequired = False
+End If
+End Sub
+
+Private Sub Sw5_Click()
+
+End Sub
+
+Private Sub TxtTipNovedad_Click()
+
+End Sub
+
+Private Sub UserForm_Initialize()
+Paginas.Value = 0
+PublicVariants_TipNovedad = "INGRESO"
+Call Personalizar_DetalleNovedades
+Call Listas_DetalleIngresos
+Call Enc_AfiliacionIngresos
+'Call Cargar_AfiliacionIngresos
+Call InicialParam
+
+End Sub
+
+Private Sub InicialParam()
+    ' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("INGRESOS", "MODIFICACION", "AFILIACION")
+    If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+        Paginas.Pages(1).Visible = False
+    End If
+
+    ' --- Final_Verificar permisos --- '
+
+End Sub

@@ -1,0 +1,4 @@
+Private Sub UserForm_Initialize()
+Call Enc_PapeleraRetiros
+Call Cargar_PapeleraRetiros
+End Sub

@@ -1,0 +1,1334 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Raiz 
+   Caption         =   "TH_CentralNovedades"
+   ClientHeight    =   10140
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   19788
+   OleObjectBlob   =   "Raiz.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Raiz"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+' =======================================================================
+' --- Variables generales de la Raiz
+' =======================================================================
+
+' --- Inicio Variables generales de la Raiz --- '
+Option Explicit
+Private IDactive As String
+Private mMenuc As Collection
+Private mNavegacion As Collection
+Private mColapsemenu As Boolean
+
+    '--- Grids del sistema
+    Private incpgReporte_DataGrid As CAdvancedGrid
+
+Private Type tMenuItem
+    Key As String
+    LabelCtrl As MSForms.Label
+    bgLabelCtrl As MSForms.Label
+    lblLablelCtrl As MSForms.Label
+    IsOpen As Boolean
+End Type
+
+Private mMenuItems() As tMenuItem
+Private Const Clear As Variant = vbNullString
+' =========================================================================================================================================
+
+
+Private Sub incHeaderComandcmd_NuevoRegistro_Click()
+    Debug.Print Registro_Incapacidades.RegiterIncapacidad
+End Sub
+
+' =======================================================================
+' --- Procedimientos para la navegación simulada del formulario ---
+' =======================================================================
+
+' --- Inicio procedimientos del formulario --- '
+Private Sub UserForm_Initialize()
+    InitialParam
+End Sub
+Private Sub UserForm_Activate()
+    APIWindowsShow Me
+    MaxFrm Me
+    APIWindowResizable Me
+    mapTabsfrm
+    If Not ExistTab("nudo") Then tabNavegacion.Tabs.Add "nudo", "Inicio"
+    
+End Sub
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If CloseMode = vbFormControlMenu Then
+        Cancel = True
+    End If
+End Sub
+Private Sub UserForm_Resize()
+    ResizeForm
+End Sub
+'=========================================================================================================================================
+
+
+'----------------------------------------------------------'
+' --- ACCESO A TODO LOS MODULOS DEL INICIO --- '
+'----------------------------------------------------------'
+Private Sub MS_Incapacidades_Click()
+MS_Incapacidades.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("INCAPACIDADES")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDIncapacidades
+    ' --- Final  Accion --- '
+MS_Incapacidades.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Incapacidades.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Ingresos_Click()
+MS_Ingresos.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("INGRESOS")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDIngresos
+    ' --- Final  Accion --- '
+MS_Ingresos.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Ingresos.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Licencias_Click()
+MS_Licencias.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("LICENCIAS")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDLicencias
+    ' --- Final  Accion --- '
+MS_Licencias.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Licencias.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Retiros_Click()
+MS_Retiros.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("RETIROS")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDRetiros
+    ' --- Final  Accion --- '
+MS_Retiros.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Retiros.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Suspensiones_Click()
+MS_Suspensiones.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("SUSPENSIONES")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDSuspensiones
+    ' --- Final  Accion --- '
+MS_Suspensiones.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Suspensiones.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Vacaciones_Click()
+MS_Vacaciones.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("VACACIONES")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDVacaciones
+    ' --- Final  Accion --- '
+MS_Vacaciones.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Vacaciones.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub MS_Consolidado_Click()
+MS_Consolidado.BorderStyle = fmBorderStyleSingle  ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+        ' --- Inicio_Verificar permisos --- '
+            Call ParamPermiso("CONSOLIDADO")
+            If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+                MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+                GoTo Final
+            End If
+        ' --- Final_Verificar permisos --- '
+    ' --- Inicio Accion --- '
+        BtnExcel_AbrirBDConsolidado
+    ' --- Final  Accion --- '
+MS_Consolidado.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+'Me.Hide
+Exit Sub
+Final:
+MS_Consolidado.BorderStyle = fmBorderStyleNone    ' --- Efecto de presionar boton
+DoEvents    ' --- Efecto de presionar boton
+End Sub
+Private Sub ms_empleados_Click()
+    BtnExcel_AbrirFichaEmpleados
+End Sub
+'=========================================================================================================================================
+
+
+' =======================================================================
+' --- Procedimientos privados generales del formulario --- '
+' =======================================================================
+    Private Sub InitialParam()
+        Call Personailzar_Raiz
+        Paginas.Style = fmTabStyleNone
+        Paginas.Value = 0
+        mColapsemenu = True
+        
+        '--- Cargar arreglo de nodos padre del menú
+        InitMenu
+        
+        Call CargarIconosDesdeRuta(icoList, RedImageBase("Root") & "\", 10, 10, ".jpg")
+        msMenu.ImageList = icoList
+            
+    End Sub
+    Private Sub ResizeForm()
+        On Error Resume Next
+            '--- Redimensionar el menú lateral
+            MenuBar.Height = Me.Height
+            msbgColapsemenu.Width = MenuBar.Width
+            mslblColapsemenu.Width = MenuBar.Width
+            mslblColapsemenu.Left = msbgColapsemenu.Left
+            mscmdColapsemenu.Width = MenuBar.Width
+        
+            If Not mColapsemenu Then mslblColapsemenu.Top = (MenuBar.Height / 2) - 9 _
+            Else mslblColapsemenu.Top = (msbgColapsemenu.Height / 2) - ((mslblColapsemenu.Height / 2) - 2)
+            
+            Txt_Version = PublicVariants_SysVersion
+            Txt_Version.Top = Me.Height - 48
+            
+            '--- Redimensionar las paginas
+            Paginas.Height = (Me.Height - Paginas.Top) - 30
+            Paginas.Width = (Me.Width - MenuBar.Width) - 12
+            Paginas.Left = MenuBar.Width
+            
+            '--- Redimensionar las tab navegación
+            tabNavegacion.Left = Paginas.Left
+            tabNavegacion.Width = Paginas.Width
+            
+            '--- Redimensionar dinamicamente las paginas activas
+                '--- inc - Incapacidades
+                If incActivo.Value Then
+                    incPaginas.Width = Paginas.Width
+                    incPaginas.Height = Paginas.Height - (incPaginas.Top)
+                    
+                    incfrm_HeaderComands.Width = incPaginas.Width
+                    
+                    incpgFiltrosfrm_Filtros.Width = incPaginas.Width - incpgFiltrosfrm_Filtros.Left
+                    incpgFiltrosfrm_Filtros.Height = (incPaginas.Height - incpgFiltrosfrm_Filtros.Top) - 24
+                    
+                    
+                    incpgReportefrm_Grid.Width = (incPaginas.Width - (incpgReportefrm_Grid.Left * 2)) - 5
+                    incpgReportefrm_Grid.Height = (incPaginas.Height - (incpgReportefrm_Grid.Top + 30))
+                    
+                    incpgReportefrmDatagrid.Height = (incpgReportefrm_Grid.Height - (incpgReportefrmDatagrid.Top))
+                    incpgReporteDatagrid.Height = incpgReportefrmDatagrid.Height
+                    
+            
+                    If incpgFiltrosfrm_Filtros.Width <= (incpgFiltroscmd_Cargo.Left + incpgFiltroscmd_Cargo.Width) Then
+                        incpgFiltrosfrm_Filtros.ScrollBars = fmScrollBarsHorizontal
+                        incpgFiltrosfrm_Filtros.ScrollWidth = (incpgFiltroscmd_Cargo.Left + incpgFiltroscmd_Cargo.Width) + 6
+                    Else
+                        incpgFiltrosfrm_Filtros.ScrollBars = fmScrollBarsNone
+                    End If
+
+                End If
+            
+        On Error GoTo 0
+    End Sub
+    Private Sub orderColumn(ByRef lv As ListView, _
+                                                    ByVal Key As Variant)
+                                                    
+        With lv
+            .SortKey = .ColumnHeaders(Key).Index - 1
+            If .SortOrder = lvwAscending Then
+                .SortOrder = lvwDescending
+            Else
+                .SortOrder = lvwAscending
+            End If
+            .Sorted = True
+        End With
+                                        
+    End Sub
+                                                    
+    
+    
+    
+' =========================================================================================================================================
+
+
+' =======================================================================
+'--- Procedimientos para la renderización del menú lateral ---
+' =======================================================================
+ 
+    '--- Inicio procedimientos de acción ---
+    Private Sub mscmdColapsemenu_Click()
+        colapseMenu mColapsemenu
+    End Sub
+    Private Sub msMenu_NodeClick(ByVal Node As MSComctlLib.Node)
+        executeMenu msMenu.SelectedItem.Key
+    End Sub
+    Private Sub mscmdGestionNovedades_Click()
+        Menu_Click "nov"
+    End Sub
+    Private Sub mscmdGestionEmpleados_Click()
+        Menu_Click "emp"
+    End Sub
+    Private Sub mscmdSistema_Click()
+        Menu_Click "sys"
+    End Sub
+    '--- Fin procedimientos de acción ---
+ 
+    Private Sub LoadTreeView(ByVal Key As String)
+        With msMenu
+            .Nodes.Clear
+            Select Case Key
+                Case "nov"
+                    .Nodes.Add , , "inc", "Incapacidades", "ENTRAR"
+                    .Nodes.Add , , "ing", "Ingresos", "ENTRAR"
+                    .Nodes.Add , , "lic", "Licencias", "ENTRAR"
+                    .Nodes.Add , , "ret", "Retiros", "ENTRAR"
+                    .Nodes.Add , , "sus", "Suspensiones", "ENTRAR"
+                    .Nodes.Add , , "vac", "Vacaciones", "ENTRAR"
+                    .Nodes.Add , , "conso", "Consolidado", "ENTRAR"
+                    
+                Case "emp"
+                    .Nodes.Add , , "con", "Consultas", "CARPETA"
+                    .Nodes.Add , , "emp", "Empleados", "CARPETA"
+                        .Nodes.Add "emp", tvwChild, "mod", "Empleados", "ENTRAR"
+                        .Nodes.Add "emp", tvwChild, "nuv", "Nuevo empleado", "ENTRAR"
+                    .Nodes.Add , , "cont", "Contratos", "CARPETA"
+                        .Nodes.Add "cont", tvwChild, "chcont", "Cambios en contratos", "ENTRAR"
+                        .Nodes.Add "cont", tvwChild, "fsp", "Fichas de selección", "ENTRAR"
+                
+                Case "sys"
+                    .Nodes.Add , , "exit", "Salir", "ENTRAR"
+                    
+            End Select
+            
+        End With
+    End Sub
+    
+    Private Sub RenderMenu()
+        Dim i As Long
+        Dim currentTop As Long
+        
+        currentTop = 66 ' margen inicial
+        For i = LBound(mMenuItems) To UBound(mMenuItems)
+            With mMenuItems(i)
+                ' Posicionar Label
+                .LabelCtrl.Top = currentTop
+                .bgLabelCtrl.Top = currentTop
+                .lblLablelCtrl.Top = currentTop + 6
+                currentTop = currentTop + (.LabelCtrl.Height + 6)
+                ' Si está abierto ? mostrar TreeView debajo
+                If .IsOpen Then
+                    Call LoadTreeView(.Key)
+                        msMenu.Top = currentTop - 4
+                        msMenu.Left = .LabelCtrl.Left + 6
+                        msMenu.Width = .LabelCtrl.Width - 12
+                        msMenu.Height = 150
+                    currentTop = (currentTop + msMenu.Height)
+                End If
+            End With
+            
+        Next i
+    
+    End Sub
+    
+    Private Sub Menu_Click(ByVal Key As String, Optional ByVal closeAll As Boolean = False)
+        Dim i As Long
+        For i = LBound(mMenuItems) To UBound(mMenuItems)
+            If Not closeAll Then
+                If mMenuItems(i).Key = Key Then
+                    ' Toggle (abrir/cerrar)
+                    mMenuItems(i).IsOpen = Not mMenuItems(i).IsOpen
+                    msMenu.Visible = mMenuItems(i).IsOpen
+                Else
+                    ' Cerrar todos los demás (comportamiento tipo acordeón)
+                    mMenuItems(i).IsOpen = False
+                End If
+            Else
+                mMenuItems(i).IsOpen = False
+                msMenu.Visible = False
+            End If
+        Next i
+        
+        Call RenderMenu
+
+    End Sub
+    
+    Private Sub executeMenu(ByRef Key As String)
+        Select Case Key
+            Case "inc"
+'                MS_Incapacidades_Click
+            Case "ing"
+'                MS_Ingresos_Click
+            Case "lic"
+'                MS_Licencias_Click
+            Case "ret"
+'                MS_Retiros_Click
+            Case "sus"
+'                MS_Suspensiones_Click
+            Case "vac"
+'                MS_Vacaciones_Click
+            Case "conso"
+'                MS_Consolidado_Click
+            
+            Case "fsp"
+            
+            Case "exit" '--- Salir del sistema
+                Dim msc As VbMsgBoxResult
+                msc = MsgBox("¿Seguro desea salir del sistema?", vbYesNo + vbQuestion, "Usuario")
+                If msc = vbYes Then
+                    ThisWorkbook.Close
+                    Me.Hide
+                End If
+            Case "nuv" '--- Nuevo empleado
+                BtnExcel_AbrirRegistroEmpleados
+            
+            Case "mod" '--- Modificar empleado
+                BtnExcel_AbrirFichaEmpleados
+        End Select
+        
+        mapNavegacion Key
+        
+    End Sub
+    Private Sub InitMenu()
+    
+        ReDim mMenuItems(0 To 2)
+        
+        Set mMenuItems(0).LabelCtrl = mscmdGestionNovedades
+        Set mMenuItems(0).bgLabelCtrl = msbgGestionNovedades
+        Set mMenuItems(0).lblLablelCtrl = mslblGestionNovedades
+        mMenuItems(0).Key = "nov"
+        
+        Set mMenuItems(1).LabelCtrl = mscmdGestionEmpleados
+        Set mMenuItems(1).bgLabelCtrl = msbgGestionEmpleados
+        Set mMenuItems(1).lblLablelCtrl = mslblGestionEmpleados
+        mMenuItems(1).Key = "emp"
+    
+        Set mMenuItems(2).LabelCtrl = mscmdSistema
+        Set mMenuItems(2).bgLabelCtrl = msbgSistema
+        Set mMenuItems(2).lblLablelCtrl = mslblSistema
+        mMenuItems(2).Key = "sys"
+    End Sub
+Private Sub colapseMenu(ByVal colapse As Boolean)
+    Dim min As Integer, max As Integer
+    Dim ctrl As Control
+    Dim enCon As Boolean, vC As Boolean
+    
+    max = 162
+    min = 16
+    If colapse Then
+        MenuBar.Width = min
+        vC = False
+        Menu_Click "0", True
+        msbgColapsemenu.Height = MenuBar.Height
+        mslblColapsemenu.Height = MenuBar.Height
+        mscmdColapsemenu.Height = MenuBar.Height
+        
+
+    Else
+        MenuBar.Width = max
+        vC = True
+        msbgColapsemenu.Height = 18
+        mscmdColapsemenu.Height = 18
+        mslblColapsemenu.Height = 18
+
+    End If
+
+    For Each ctrl In MenuBar.controls
+        enCon = True
+        If ctrl.Name = "mscmdColapsemenu" Then enCon = False
+        If ctrl.Name = "mslblColapsemenu" Then enCon = False
+        If ctrl.Name = "msbgColapsemenu" Then enCon = False
+        If ctrl.Name = "msMenu" Then enCon = False
+        
+        If enCon Then
+            ctrl.Visible = vC
+        End If
+    Next ctrl
+    mColapsemenu = Not colapse
+    ResizeForm
+    
+End Sub
+' =========================================================================================================================================
+
+' =======================================================================
+' --- Procedimientos para la navegación simulada del formulario ---
+' =======================================================================
+
+' --- Control tabNavegacion  ---
+    Private Sub tabNavegacion_MouseDown(ByVal Index As Long, ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+        Dim pop As New CPopupMenu
+        Dim rta As Long
+        If Button = 2 Then
+            With pop
+                .AddItem "Cerrar", 1001
+                rta = .Show(Me)
+            End With
+            Select Case rta
+                Case 1001
+                    mapNavegacion tabNavegacion.SelectedItem.Name, False
+            End Select
+        End If
+    End Sub
+    Private Sub tabNavegacion_Change()
+        mapNavegacion tabNavegacion.SelectedItem.Name
+    End Sub
+' --- Private Subs ---
+    Private Sub mapTabsfrm()
+        Set mNavegacion = New Collection
+        mNavegacion.Add Array(0, "Inicio"), "nudo"
+        mNavegacion.Add Array(2, "Incapacidades"), "inc"
+        mNavegacion.Add Array(3, "Ingresos"), "ing"
+        mNavegacion.Add Array(4, "Licencias"), "lic"
+        mNavegacion.Add Array(5, "Retiros"), "ret"
+        mNavegacion.Add Array(6, "Suspensiones"), "sus"
+        mNavegacion.Add Array(7, "Vacaciones"), "vac"
+        mNavegacion.Add Array(8, "Consolidado"), "conso"
+
+    End Sub
+    Private Sub mapNavegacion(ByVal Key As String, _
+                                                        Optional ByVal opcl As Boolean = True)
+        Dim arrNav As Variant
+        Dim t As MSForms.Tab
+        Dim idx As Integer
+        Dim actP As MSForms.CheckBox
+        Dim PgAc As Boolean
+        
+            arrNav = mNavegacion(Key)
+            
+            If opcl Then '--- Abrir la pagina
+                If Not ExistTab(Key) Then Set t = tabNavegacion.Tabs.Add(Key, arrNav(1)) _
+                Else Set t = tabNavegacion.Tabs(Key)
+                tabNavegacion.Value = t.Index
+                PgAc = True
+                Paginas.Value = (arrNav(0))
+            Else '--- Cerrar la pagina
+                Set t = tabNavegacion.Tabs(Key)
+                idx = t.Index
+                If idx > 0 Then
+                    tabNavegacion.Tabs.Remove idx
+                    tabNavegacion.Value = idx - 1
+                End If
+                PgAc = False
+            End If
+                
+            Set actP = Me.controls(Key & "Activo")
+            actP.Value = PgAc
+            ResizeForm
+
+    End Sub
+    Private Sub NavTabs(ByVal Key As String)
+            Dim arrNav As Variant
+            arrNav = mNavegacion(Key)
+    End Sub
+    Private Function ExistTab(ByVal Key As String) As Boolean
+        Dim t As MSForms.Tab
+        On Error Resume Next
+            Set t = tabNavegacion.Tabs(Key)
+        On Error GoTo 0
+        If Not t Is Nothing Then ExistTab = True Else ExistTab = False
+    End Function
+'=========================================================================================================================================
+
+' =======================================================================
+' --- (inc) Procedimientos modulo de incapacidades ---
+' =======================================================================
+
+    ' --- Inicio
+    Private Sub incActivo_Change()
+        If incActivo Then incInitialParam Else incFinalParam
+    End Sub
+
+    '--- Privados del modulo
+    Private Sub incInitialParam()
+        
+        '---- PARAMETRIZACION DEL GRID ---
+        Set incpgReporte_DataGrid = New CAdvancedGrid
+    
+        ' --- Inicializar el Grid
+        incpgReporte_DataGrid.Initialize incpgReporteDatagrid, _
+                                incpgReportefrm_Columnsgrid, _
+                                incpgReportefrmDatagrid, _
+                                incpgReportefrm_Grid
+        
+        ' --- Personalizar columnas
+        incpgReporte_DataGrid.BackColor = RGB(250, 250, 250)
+        incpgReporte_DataGrid.ForeColor = vbBlack
+        incpgReporte_DataGrid.HeaderBackColor = &H235D1D
+        incpgReporte_DataGrid.HeaderBorderColor = 16119285
+                
+        ' --- Personalizar Filtro
+        incpgReporte_DataGrid.FilterBackColor = 16448250
+        incpgReporte_DataGrid.FiltersVisible = False
+        
+        ' --- Parametrizar columnas
+        incpgReporte_DataGrid.AddColumn "Codigo_Novedad", "Codigo_Novedad", 80
+        incpgReporte_DataGrid.AddColumn "Fecha_Registro", "Fecha_Registro", 65
+        incpgReporte_DataGrid.AddColumn "Cedula", "Cedula", 70
+        incpgReporte_DataGrid.AddColumn "Nombres", "Nombres", 180
+        incpgReporte_DataGrid.AddColumn "Dias", "Dias", 30
+        incpgReporte_DataGrid.AddColumn "Fecha_Inicial", "Fecha_Inicial", 65
+        incpgReporte_DataGrid.AddColumn "Fecha_Final", "Fecha_Final", 65
+        incpgReporte_DataGrid.AddColumn "Prorroga", "Prorroga", 30
+        incpgReporte_DataGrid.AddColumn "Tipo_Incapacidad", "Tipo_Incapacidad", 110
+        incpgReporte_DataGrid.AddColumn "EPS", "EPS", 160
+        incpgReporte_DataGrid.AddColumn "Regional", "Regional", 80
+        incpgReporte_DataGrid.AddColumn "Cargo", "Cargo", 165
+        incpgReporte_DataGrid.AddColumn "Empresa", "Empresa", 80
+        incpgReporte_DataGrid.AddColumn "Cod_Diagnostico", "Cod_Diagnostico", 30
+        incpgReporte_DataGrid.AddColumn "Detalle_Diagnostico", "Detalle_Diagnostico", 120
+        incpgReporte_DataGrid.AddColumn "Observacion", "Observacion", 150
+     
+        incpgReporte_DataGrid.BuildHeaders
+        incpgReporte_DataGrid.BuildColumns
+        incpgReporte_DataGrid.HideFilters
+        
+        
+        incpgReportefrm_Columnsgrid.BorderStyle = fmBorderStyleNone
+        incpgReportefrmDatagrid.BorderStyle = fmBorderStyleNone
+        incfrm_HeaderComands.BorderStyle = fmBorderStyleNone
+        
+        incPaginas.Value = 0
+        
+        '--- Cargar botones del encabezado ---
+        incHeaderComandimg_NuevoRegistro.BorderStyle = fmBorderStyleNone
+        incHeaderComandimg_EnableFilters.BorderStyle = fmBorderStyleNone
+        incHeaderComandimg_ExportGrid.BorderStyle = fmBorderStyleNone
+        incHeaderComandcmd_NuevoRegistro.BorderStyle = fmBorderStyleNone
+        incHeaderComandcmd_EnableFilters.BorderStyle = fmBorderStyleNone
+        incHeaderComandcmd_ExportGrid.BorderStyle = fmBorderStyleNone
+        
+        
+        
+        LoadControlIcon incHeaderComandimg_NuevoRegistro, "cmdLoadDocpressed"
+        LoadControlIcon incHeaderComandimg_EnableFilters, "icocmdFiltrar(4)"
+        LoadControlIcon incHeaderComandimg_ExportGrid, "cmdExportGrid(2)"
+        
+    End Sub
+    ' --- Fin
+    Private Sub incFinalParam()
+        incpgReporte_DataGrid.CloseGrid
+        Set incpgReporte_DataGrid = Nothing
+        
+        incPaginas.Value = 0
+        
+        'Clear Filters
+        incpgFiltros_Codigoincapacidad = Clear
+        incpgFiltros_NumeroDocumento = Clear
+        incpgFiltros_Nombres = Clear
+        incpgFiltros_Centrotrabajo = Clear
+        incpgFiltros_Empresa = Clear
+        incpgFiltros_Fechain = Clear
+        incpgFiltros_Fechafn = Clear
+        incpgFiltros_Tiporeporte = Clear
+        incpgFiltros_Cargo = Clear
+        incpgFiltros_Entidadincapacidad = Clear
+        incpgFiltros_Tipoincapacidad = Clear
+        incpgFiltros_Codigodiagnostico = Clear
+        incpgFiltros_Detallediagnostico = Clear
+
+        '--- Limpiar botones del encabezado ---
+        incHeaderComandimg_NuevoRegistro.Picture = Nothing
+        incHeaderComandimg_EnableFilters.Picture = Nothing
+        incHeaderComandimg_ExportGrid.Picture = Nothing
+        
+        incHeaderComandcmd_EnableFilters.Tag = False
+
+        
+    End Sub
+    Private Sub incFilterReport(ByRef cpsFiltros As Variant, _
+                                                        ByRef vlsFiltros As Variant, _
+                                                        Optional ByVal LoadColumns As Boolean = False, _
+                                                        Optional ByVal SQLBase As String = "", _
+                                                        Optional ByVal updateSQL As Boolean = False _
+                                                        )
+        Dim db As New CDataAccess
+        Dim SQLFinal As String
+        Dim cpsSelect As Variant
+        Dim cpsWidth As Collection
+        
+        db.Initialize RedDataBase("BD_Incapacidades")
+        Set cpsWidth = New Collection
+        
+        ' --- Campos Select
+        cpsSelect = Array("Codigo_Novedad", _
+                                        "Fecha_Registro", _
+                                         "Cedula", _
+                                         "Nombres", _
+                                        "Dias", _
+                                         "Fecha_Inicial", _
+                                         "Fecha_Final", _
+                                         "Prorroga", _
+                                         "Tipo_Incapacidad", _
+                                         "EPS", _
+                                         "Regional", _
+                                         "Cargo", _
+                                         "Empresa", _
+                                         "Cod_Diagnostico", _
+                                         "Detalle_Diagnostico", _
+                                         "Observacion" _
+                                         )
+                                             
+        
+        Call SQLFilterToListView( _
+            db, _
+            incpgReporteDatagrid, _
+            "TB_Incapacidades", _
+            cpsSelect, _
+            cpsWidth, _
+            cpsFiltros, _
+            vlsFiltros, _
+            False, _
+            incpgFiltros_Fechain, _
+            incpgFiltros_Fechafn, _
+            "Fecha_Inicial", _
+            SQLBase, _
+            SQLFinal, _
+            LoadColumns, _
+            "ORDER BY Fecha_Registro DESC")
+            
+            If updateSQL Then incpgFiltros_SQLbase = SQLFinal
+            
+            incpgReporte_DataGrid.BindSQL "BD_Incapacidades", "TB_Incapacidades", SQLFinal, "ORDER BY Fecha_Registro DESC"
+            
+            incPaginas.Value = 1
+            Set cpsWidth = Nothing
+            
+        db.CloseBD
+
+    End Sub
+                                                        
+    
+    '--- Controles del formulario
+    '--- Pagina de Filtros
+    Private Sub incpgFiltros_Codigoincapacidad_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Codigoincapacidad = Clear
+    End Sub
+    Private Sub incpgFiltros_NumeroDocumento_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_NumeroDocumento = "" Then
+            incpgFiltros_Nombres = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                incpgFiltros_NumeroDocumento, _
+                "TB_BasicosEmpleados", _
+                "Nombres", _
+                "Numero_Documento", _
+                nm)
+        
+        If ok Then
+            incpgFiltros_NumeroDocumento = PublicVariants_TempValue
+            incpgFiltros_Nombres = nm
+            incpgFiltros_Centrotrabajo.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = incpgFiltros_NumeroDocumento
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Numero_Documento", _
+                                            "Numero_Documento", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Nombres"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_NumeroDocumento = ReturnValue
+                incpgFiltros_Nombres = nm(0)
+                incpgFiltros_Centrotrabajo.SetFocus
+            Else
+                incpgFiltros_NumeroDocumento = Clear
+                incpgFiltros_Nombres = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltros_NumeroDocumento_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_NumeroDocumento = Clear
+        incpgFiltros_Nombres = Clear
+    End Sub
+    Private Sub incpgFiltros_Nombres_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_Nombres = "" Then
+            incpgFiltros_NumeroDocumento = Clear
+            Exit Sub
+        End If
+
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                incpgFiltros_Nombres, _
+                "TB_BasicosEmpleados", _
+                "Numero_Documento", _
+                "Nombres", _
+                nm)
+
+        If ok Then
+            incpgFiltros_NumeroDocumento = nm
+            incpgFiltros_Nombres = PublicVariants_TempValue
+            incpgFiltros_Centrotrabajo.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = incpgFiltros_Nombres
+
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Nombres", _
+                                            "Nombres", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Numero_Documento"), _
+                                            nm)
+
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_NumeroDocumento = nm(0)
+                incpgFiltros_Nombres = ReturnValue
+                incpgFiltros_Centrotrabajo.SetFocus
+            Else
+                incpgFiltros_NumeroDocumento = Clear
+                incpgFiltros_Nombres = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltroscmd_Empleado_Click()
+        Dim ReturnValue  As String
+        Dim nm As Variant
+        
+        Call lkpStandar(Array("Numero de Documento", "Nombres"), 450, 350, 2)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Empleados", _
+                                        "TB_BasicosEmpleados", _
+                                        "Numero_Documento", _
+                                        "Numero_Documento", _
+                                        Array( _
+                                        Array("Numero_Documento", 80), _
+                                        Array("Nombres", 250)), _
+                                        Array("Nombres"), _
+                                        nm)
+                                        
+        If Trim(ReturnValue) <> "" Then
+            incpgFiltros_NumeroDocumento = ReturnValue
+            incpgFiltros_Nombres = nm(0)
+            incpgFiltros_Centrotrabajo.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltros_Cargo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_Cargo = "" Then Exit Sub
+        
+        Dim ok As Boolean
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                incpgFiltros_Cargo, _
+                "TBcat_Cargos", _
+                "ID", _
+                "Cargo" _
+                )
+        
+        If ok Then
+            incpgFiltros_Cargo = PublicVariants_TempValue
+            incpgFiltros_Entidadincapacidad.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = incpgFiltros_Cargo
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_Cargos", _
+                                            "Cargo", _
+                                            "Cargo", _
+                                            Array( _
+                                            Array("Cargo", 320)) _
+                                                )
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_Cargo = ReturnValue
+                incpgFiltros_Entidadincapacidad.SetFocus
+            Else
+                incpgFiltros_Cargo = Clear
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltros_Cargo_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Cargo = Clear
+    End Sub
+    Private Sub incpgFiltroscmd_Cargo_Click()
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Nombre Cargo"), 450, 350, 1)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Cargos", _
+                                        "Cargo", _
+                                        "Cargo", _
+                                        Array( _
+                                        Array("Cargo", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            incpgFiltros_Cargo = ReturnValue
+            incpgFiltros_Entidadincapacidad.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltros_Centrotrabajo_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_Centrotrabajo = "" Then Exit Sub
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                incpgFiltros_Centrotrabajo, _
+                "TBcat_Regional", _
+                "Activo", _
+                "Regional" _
+                , ActivC)
+        
+        If ok Then
+            If ActivC Then
+                incpgFiltros_Centrotrabajo = PublicVariants_TempValue
+                incpgFiltros_Empresa.SetFocus
+            Else
+                MsgBox "El centro de trabajo " & PublicVariants_TempValue & " no se encuentra activo.", vbCritical, "Usuario"
+                incpgFiltros_Centrotrabajo = Clear
+                Cancel = True
+            End If
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Centro de Trabajo"), 450, 350, 1)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = incpgFiltros_Centrotrabajo
+            
+            LookupForm.txtFiltro2 = True
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_Regional", _
+                                            "Regional", _
+                                            "Regional", _
+                                            Array( _
+                                            Array("Regional", 320), _
+                                            Array("Activo", 0)) _
+                                                )
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_Centrotrabajo = ReturnValue
+                incpgFiltros_Empresa.SetFocus
+            Else
+                incpgFiltros_Centrotrabajo = Clear
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltros_Centrotrabajo_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Centrotrabajo = Clear
+    End Sub
+    Private Sub incpgFiltroscmd_Centrotrabajo_Click()
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Nombre Centro_Trabajo"), 450, 350, 1)
+        
+        LookupForm.txtFiltro2 = True
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_Regional", _
+                                        "Regional", _
+                                        "Regional", _
+                                        Array( _
+                                        Array("Regional", 320), _
+                                        Array("Activo", 0)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            incpgFiltros_Empresa = ReturnValue
+            incpgFiltros_Entidadincapacidad.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltros_Entidadincapacidad_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_Entidadincapacidad = "" Then Exit Sub
+        Dim ok As Boolean
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                incpgFiltros_Entidadincapacidad, _
+                "TBcat_EPS", _
+                "ID", _
+                "Entidad_Salud" _
+                )
+        
+        If ok Then
+            incpgFiltros_Entidadincapacidad = PublicVariants_TempValue
+            incpgFiltros_Tipoincapacidad.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Entidad de Salud"), 450, 350, 1)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = incpgFiltros_Entidadincapacidad
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_EPS", _
+                                            "Entidad_Salud", _
+                                            "Entidad_Salud", _
+                                            Array( _
+                                            Array("Entidad_Salud", 320)) _
+                                                )
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_Entidadincapacidad = ReturnValue
+                incpgFiltros_Tipoincapacidad.SetFocus
+            Else
+                incpgFiltros_Entidadincapacidad = Clear
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltros_Entidadincapacidad_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Entidadincapacidad = Clear
+    End Sub
+    Private Sub incpgFiltroscmd_Entidadincapacidad_Click()
+        Dim ReturnValue  As String
+        Call lkpStandar(Array("Entidad de Salud"), 450, 350, 1)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_EPS", _
+                                        "Entidad_Salud", _
+                                        "Entidad_Salud", _
+                                        Array( _
+                                        Array("Entidad_Salud", 320)) _
+                                            )
+        If Trim(ReturnValue) <> "" Then
+            incpgFiltros_Entidadincapacidad = ReturnValue
+            incpgFiltros_Empresa.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltros_Empresa_Enter()
+        If incpgFiltros_Empresa.ListCount = 0 Then
+            CargarComboBox incpgFiltros_Empresa, "BD_Catalogos", "TBcat_Empresas", "Nombre_Empresa", , False
+        End If
+    End Sub
+    Private Sub incpgFiltros_Empresa_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Empresa = Clear
+    End Sub
+    Private Sub incpgFiltros_Tipoincapacidad_Enter()
+        If incpgFiltros_Tipoincapacidad.ListCount = 0 Then
+            CargarComboBox incpgFiltros_Tipoincapacidad, "BD_Catalogos", "TBcat_TipIncapacidad", "Tipo_Incapacidad", , False
+        End If
+    End Sub
+    Private Sub incpgFiltros_Tipoincapacidad_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Tipoincapacidad = Clear
+    End Sub
+    Private Sub incpgFiltros_Fechain_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim ok As Boolean
+        incpgFiltros_Fechain = Funcion_DateBox(incpgFiltros_Fechain, ok)
+        Cancel = ok
+        incpgFiltros_Fechafn.SetFocus
+    End Sub
+    Private Sub incpgFiltros_Fechain_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Fechain = Clear
+    End Sub
+    Private Sub incpgFiltros_Fechafn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim ok As Boolean
+        incpgFiltros_Fechafn = Funcion_DateBox(incpgFiltros_Fechafn, ok)
+        Cancel = ok
+        incpgFiltros_Tiporeporte.SetFocus
+    End Sub
+    Private Sub incpgFiltros_Fechafn_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Fechafn = Clear
+    End Sub
+    Private Sub incpgFiltroscmd_Fechain_Click()
+        Dim Fecha As Date
+        Dim TopF As Long, LeftF As Long
+        TopF = (Me.Top + Paginas.Top + incPaginas.Top + incpgFiltrosfrm_Filtros.Top) + (incpgFiltros_Fechain.Top + (incpgFiltros_Fechain.Height * 3.3))
+        LeftF = (Me.Left + Paginas.Left + incPaginas.Left + incpgFiltrosfrm_Filtros.Left) + incpgFiltros_Fechain.Left
+        Fecha = CalendarForm.GetDate(PositionTop:=TopF, _
+                                                                    PositionLeft:=LeftF, _
+                                                                    HeaderColor:=2317597, _
+                                                                    HeaderFontColor:=vbWhite)
+        If Fecha > 1 / 1 / 2000 Then
+            incpgFiltros_Fechain.Value = Fecha
+            incpgFiltros_Fechafn.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltroscmd_Fechafn_Click()
+        Dim Fecha As Date
+        Dim TopF As Long, LeftF As Long
+        TopF = (Me.Top + Paginas.Top + incPaginas.Top + incpgFiltrosfrm_Filtros.Top) + (incpgFiltros_Fechafn.Top + (incpgFiltros_Fechafn.Height * 3.3))
+        LeftF = (Me.Left + Paginas.Left + incPaginas.Left + incpgFiltrosfrm_Filtros.Left) + incpgFiltros_Fechafn.Left
+        Fecha = CalendarForm.GetDate(PositionTop:=TopF, _
+                                                                    PositionLeft:=LeftF, _
+                                                                    HeaderColor:=2317597, _
+                                                                    HeaderFontColor:=vbWhite)
+        If Fecha > 1 / 1 / 2000 Then
+            incpgFiltros_Fechafn.Value = Fecha
+            incpgFiltros_Tiporeporte.SetFocus
+        End If
+    End Sub
+    Private Sub incpgFiltros_Tiporeporte_Enter()
+        Dim filtros As Scripting.Dictionary
+        Set filtros = New Scripting.Dictionary
+        
+        filtros.Add "Modulo", "INCAPACIDADES"
+
+        If incpgFiltros_Tiporeporte.ListCount = 0 Then
+            CargarComboBox incpgFiltros_Tiporeporte, "BD_Catalogos", "TBcat_TipoReporte", "Reporte", filtros, False
+        End If
+        
+        Set filtros = Nothing
+    End Sub
+    Private Sub incpgFiltros_Tiporeporte_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Tiporeporte = Clear
+    End Sub
+    
+    Private Sub incpgFiltros_Codigodiagnostico_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+            If incpgFiltros_Codigodiagnostico = "" Then
+                incpgFiltros_Detallediagnostico = Clear
+                Exit Sub
+            End If
+            
+            Dim ok As Boolean
+            Dim ActivC As Variant
+            Dim nm As Variant
+            
+            ok = ResolveLookupValue( _
+                    "BD_Catalogos", _
+                    incpgFiltros_Codigodiagnostico, _
+                    "TBcat_DiagnosticosINC", _
+                    "Nombre_Diagnostico", _
+                    "Codigo_Diagnostico", _
+                    nm)
+            
+            If ok Then
+                incpgFiltros_Codigodiagnostico = PublicVariants_TempValue
+                incpgFiltros_Detallediagnostico = nm
+            Else
+                Dim ReturnValue  As String
+                Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+                If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = incpgFiltros_Codigodiagnostico
+        
+                ReturnValue = LookupForm.GetValueLookupForm( _
+                                                "BD_Catalogos", _
+                                                "TBcat_DiagnosticosINC", _
+                                                "Codigo_Diagnostico", _
+                                                "Codigo_Diagnostico", _
+                                                Array( _
+                                                Array("Codigo_Diagnostico", 80), _
+                                                Array("Nombre_Diagnostico", 250)), _
+                                                Array("Nombre_Diagnostico"), _
+                                                nm)
+                                                
+                If Trim(ReturnValue) <> "" Then
+                    incpgFiltros_Codigodiagnostico = ReturnValue
+                    incpgFiltros_Detallediagnostico = nm(0)
+                Else
+                    incpgFiltros_Codigodiagnostico = Clear
+                    incpgFiltros_Detallediagnostico = Clear
+                    Cancel = True
+                End If
+            End If
+    End Sub
+    Private Sub incpgFiltros_Codigodiagnostico_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+        incpgFiltros_Codigodiagnostico = Clear
+        incpgFiltros_Detallediagnostico = Clear
+    End Sub
+    Private Sub incpgFiltros_Detallediagnostico_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If incpgFiltros_Detallediagnostico = "" Then
+            incpgFiltros_Codigodiagnostico = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                incpgFiltros_Detallediagnostico, _
+                "TBcat_DiagnosticosINC", _
+                "Codigo_Diagnostico", _
+                "Nombre_Diagnostico", _
+                nm)
+        
+        If ok Then
+            incpgFiltros_Codigodiagnostico = nm
+            incpgFiltros_Detallediagnostico = PublicVariants_TempValue
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = incpgFiltros_Detallediagnostico
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_DiagnosticosINC", _
+                                            "Nombre_Diagnostico", _
+                                            "Nombre_Diagnostico", _
+                                            Array( _
+                                            Array("Codigo_Diagnostico", 80), _
+                                            Array("Nombre_Diagnostico", 250)), _
+                                            Array("Codigo_Diagnostico"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                incpgFiltros_Codigodiagnostico = nm(0)
+                incpgFiltros_Detallediagnostico = ReturnValue
+                Prorroga.SetFocus
+            Else
+                incpgFiltros_Codigodiagnostico = Clear
+                incpgFiltros_Detallediagnostico = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub incpgFiltroscmd_Diagnostico_Click()
+        Dim ReturnValue  As String
+        Dim nm As Variant
+        
+        Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_DiagnosticosINC", _
+                                        "Codigo_Diagnostico", _
+                                        "Codigo_Diagnostico", _
+                                        Array( _
+                                        Array("Codigo_Diagnostico", 80), _
+                                        Array("Nombre_Diagnostico", 250)), _
+                                        Array("Nombre_Diagnostico"), _
+                                        nm)
+        
+        If Trim(ReturnValue) <> "" Then
+            incpgFiltros_Codigodiagnostico = ReturnValue
+            incpgFiltros_Detallediagnostico = nm(0)
+        End If
+    End Sub
+    Private Sub incpgFiltroscmd_Reporte_Click()
+        Dim cpsFiltros As Variant, vlsFiltros As Variant
+
+        ' --- Campos Filtros
+        cpsFiltros = Array("Codigo_Novedad", _
+                                        "Cedula", _
+                                        "Cargo", _
+                                        "Regional", _
+                                        "EPS", "Empresa", _
+                                        "Tipo_Incapacidad", _
+                                        "Cod_Diagnostico")
+        
+        ' --- Filtros
+        vlsFiltros = Array(incpgFiltros_Codigoincapacidad, _
+                                        incpgFiltros_NumeroDocumento, _
+                                        incpgFiltros_Cargo, incpgFiltros_Centrotrabajo, _
+                                        incpgFiltros_Entidadincapacidad, _
+                                        incpgFiltros_Empresa, _
+                                        incpgFiltros_Tipoincapacidad, _
+                                        incpgFiltros_Codigodiagnostico)
+        
+        incFilterReport cpsFiltros, _
+                                        vlsFiltros, _
+                                        False, _
+                                        , _
+                                        True
+                                             
+        LoadControlIcon incHeaderComandimg_EnableFilters, "icocmdFiltrar(5)"
+        incHeaderComandcmd_EnableFilters.Tag = True
+        
+    End Sub
+    
+    '--- Pagina Reporte
+    Private Sub incpgReporteDatagrid_ColumnClick(ByVal ColumnHeader As MSComctlLib.ColumnHeader)
+        orderColumn incpgReporteDatagrid, ColumnHeader.Key
+    End Sub
+    Private Sub incpgReporteDatagrid_DblClick()
+        If Not incpgReporteDatagrid.SelectedItem Is Nothing Then
+            Dim cNvd As String
+            With incpgReporteDatagrid
+            If .ColumnHeaders(1) = "Codigo_Novedad" Then cNvd = .ListItems(.SelectedItem.Index) Else _
+                cNvd = .ListItems(.SelectedItem.Index).ListSubItems((.ColumnHeaders("Codigo_Novedad").Index) - 1)
+            End With
+            
+            If isOpenForm("Detalle_Incapacidades") Then Unload Detalle_Incapacidades
+            Call CargarDatos_DetalleIncapacidades(cNvd)
+        End If
+    End Sub
+    Private Sub incpgReporteDatagrid_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+        If KeyCode = vbKeyReturn Then
+            KeyCode = 0
+            Call incpgReporteDatagrid_DblClick
+        End If
+    End Sub
+    Private Sub incHeaderComandcmd_EnableFilters_Click()
+        If incHeaderComandcmd_EnableFilters.Tag Then incpgReporte_DataGrid.ToggleFilters
+    End Sub
+    Private Sub incHeaderComandcmd_ExportGrid_Click()
+        If incHeaderComandcmd_EnableFilters.Tag Then LvReport incpgReporteDatagrid
+    End Sub
+'=========================================================================================================================================

@@ -1,0 +1,193 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} BD_Suspensiones 
+   ClientHeight    =   9396.001
+   ClientLeft      =   84
+   ClientTop       =   372
+   ClientWidth     =   19788
+   OleObjectBlob   =   "BD_Suspensiones.frx":0000
+   ShowModal       =   0   'False
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "BD_Suspensiones"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+'-------------------------------------------
+' Lo mismo para todos los formularios
+'-------------------------------------------
+Private Sub FechaIn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If Funcion_DateBox(FechaIn) = "Err" Then FechaIn = Clear Else FechaIn = Funcion_DateBox(FechaIn)
+End Sub
+Private Sub FechaFn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+If Funcion_DateBox(FechaFn) = "Err" Then FechaFn = Clear Else FechaFn = Funcion_DateBox(FechaFn)
+End Sub
+Private Sub FiltroPor_Change()
+TxtNmTipoFiltro.Caption = Application.WorksheetFunction.Proper(FiltroPor.Value)
+End Sub
+Private Sub BtnFiltrar_Enter()
+    If LB_BtnFiltrar.BorderStyle = fmBorderStyleNone Then LB_BtnFiltrar.BorderStyle = fmBorderStyleSingle Else LB_BtnFiltrar.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub BtnFiltrar_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If LB_BtnFiltrar.BorderStyle = fmBorderStyleNone Then LB_BtnFiltrar.BorderStyle = fmBorderStyleSingle Else LB_BtnFiltrar.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub BtnVaciar_Enter()
+    If LB_BtnVaciar.BorderStyle = fmBorderStyleNone Then LB_BtnVaciar.BorderStyle = fmBorderStyleSingle Else LB_BtnVaciar.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub BtnVaciar_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If LB_BtnVaciar.BorderStyle = fmBorderStyleNone Then LB_BtnVaciar.BorderStyle = fmBorderStyleSingle Else LB_BtnVaciar.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub BtnReporte_Enter()
+    If LB_BtnReporte.BorderStyle = fmBorderStyleNone Then LB_BtnReporte.BorderStyle = fmBorderStyleSingle Else LB_BtnReporte.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub BtnReporte_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If LB_BtnReporte.BorderStyle = fmBorderStyleNone Then LB_BtnReporte.BorderStyle = fmBorderStyleSingle Else LB_BtnReporte.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub LB_BtnFiltrar_Click()
+LB_BtnFiltrar.BorderStyle = fmBorderStyleSingle
+DoEvents
+Call BtnFiltrar_Click
+LB_BtnFiltrar.BorderStyle = fmBorderStyleNone
+DoEvents
+End Sub
+Private Sub LB_BtnVaciar_Click()
+LB_BtnVaciar.BorderStyle = fmBorderStyleSingle
+DoEvents
+Call BtnVaciar_Click
+LB_BtnVaciar.BorderStyle = fmBorderStyleNone
+DoEvents
+End Sub
+Private Sub LB_BtnReporte_Click()
+LB_BtnReporte.BorderStyle = fmBorderStyleSingle
+DoEvents
+' --- Inicio_Verificar permisos --- '
+    Call ParamPermiso("SUSPENSIONES", "CONSULTA")
+    If Not ActivePerm.ActivoPermiso("REPORTE") Then ' --- Permiso solicitado
+        MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+        GoTo Final
+    End If
+' --- Final_Verificar permisos --- '
+Call BtnReporte_Click ' --- Accion
+
+Final:
+    LB_BtnReporte.BorderStyle = fmBorderStyleNone
+    DoEvents
+End Sub
+Private Sub LB_DropDown1_Click()
+FiltroPor.DropDown
+End Sub
+Private Sub LB_DropDown2_Click()
+Regional.DropDown
+End Sub
+Private Sub LB_DropDown3_Click()
+Empresa.DropDown
+End Sub
+Private Sub NmTipoFiltro_Change()
+NmTipoFiltro = UCase(NmTipoFiltro)
+End Sub
+
+'-------------------------------
+' Parte individual del código
+'-------------------------------
+Private Sub Menu_Click()
+Call AccionarMenu_Suspensiones
+End Sub
+Private Sub MenuBar_Click()
+Dim i As Long
+i = 250
+Do Until i = 0
+    DoEvents
+    i = i - 1
+Loop
+Call MoveMenu
+End Sub
+Private Sub BtnFiltrar_Click()
+Call FiltrarSuspensiones
+TotalReg = PublicVariants_ContadorUniversal
+End Sub
+Private Sub BtnReporte_Click()
+Call LvReport(Datos)
+End Sub
+Private Sub BtnVaciar_Click()
+    NmTipoFiltro = Clear
+    FechaIn = Clear
+    FechaFn = Clear
+    Regional = Clear
+    Empresa = Clear
+    Call BtnFiltrar_Click
+End Sub
+Private Sub Datos_DblClick()
+' --- Accion
+If Datos.SelectedItem.Index > 0 Then
+    Dim cNvd As String
+    With BD_Suspensiones.Datos
+        If .ColumnHeaders(1) = "Codigo_Novedad" Then cNvd = "'" & .ListItems(.SelectedItem.Index) & "'" Else _
+        cNvd = "'" & .ListItems(.SelectedItem.Index).ListSubItems((.ColumnHeaders("Codigo_Novedad").Index) - 1) & "'"
+    End With
+    Call CargarDatos_DetalleSuspensiones(cNvd)
+End If
+End Sub
+
+
+'*****************************************************************************
+
+'-----------------------------------
+' --- Código de la UserForm --- '
+'-----------------------------------
+Private Sub UserForm_Initialize()
+Mode_Menu = 1
+Call Iconos_Suspensiones
+Call EncSuspensiones
+Call CargarSuspensiones
+Call Personailzar_BDSuspensiones
+Call MoveMenu
+Call CargarMenu_Suspensiones
+Call ListasSuspensiones
+
+'--- Parametros Iniciales
+ModeScream = 0
+Paginas.Height = Me.Height
+Datos.Height = Paginas.Height - 132
+End Sub
+Private Sub UserForm_Activate()
+'--- Procedimientos de configuración para la ventana del formulario
+Call APIWindowsShow(Me)
+Call MaxFrm(Me)
+Call APIWindowResizable(Me)
+'Call MantenerAlFrente(Me.Caption, True) ' --- Abrir el enfoque de la ventana
+End Sub
+Private Sub UserForm_Resize()
+Call FullScreen(Me, 600, 354, 756)
+End Sub
+Private Sub UserForm_Terminate()
+'Raiz.Show
+End Sub
+'*****************************************************************************
+
+
+Private Sub MoveMenu()
+If Mode_Menu = 1 Then
+   ''' Cerrar el menu
+        ''' Mover Menu
+        Menu.Width = 0
+        MenuBar.Width = 12
+        ''' Paginas
+        Paginas.Left = MenuBar.Width
+        Paginas.Width = (Me.Width - MenuBar.Width)
+        ''' Mover el Resto
+        Datos.Width = Paginas.Width - 24
+        Mode_Menu = 0
+Else
+    ''' Abrir el menu
+        ''' Mover Menu
+            Menu.Width = 114
+            MenuBar.Width = 126
+        ''' Paginas
+        Paginas.Left = MenuBar.Width
+        Paginas.Width = (Me.Width - MenuBar.Width)
+        ''' Mover el Resto
+        Datos.Width = Paginas.Width - 24
+        Mode_Menu = 1
+End If
+End Sub
+

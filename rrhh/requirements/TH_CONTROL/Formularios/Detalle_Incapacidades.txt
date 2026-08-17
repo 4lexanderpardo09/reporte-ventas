@@ -1,0 +1,349 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Detalle_Incapacidades 
+   Caption         =   "Detalle Novedad Incapacidad"
+   ClientHeight    =   6090
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   7416
+   OleObjectBlob   =   "Detalle_Incapacidades.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Detalle_Incapacidades"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Private mRbEmp As String
+
+
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+
+    '--- UserForm ---
+    Private Sub UserForm_Initialize()
+        Call InitialParam
+    End Sub
+    Private Sub UserForm_Activate()
+        ForzarEncima Me
+    End Sub
+
+    '--- Eventos change ---
+    Private Sub Paginas_Change()
+         If Paginas.Value <> 3 Then executeLoadDoc "Cancelar"
+    End Sub
+    Private Sub Nomina_Change()
+        Nomina = UCase(Nomina)
+    End Sub
+    Private Sub Novedad_Change()
+        Novedad = UCase(Novedad)
+    End Sub
+    Private Sub NtCruce_Change()
+        NtCruce = UCase(NtCruce)
+    End Sub
+    Private Sub NtPago_Change()
+        NtPago = UCase(NtPago)
+    End Sub
+    Private Sub Radicado_Change()
+        Radicado = UCase(Radicado)
+    End Sub
+    Private Sub EntVlPago_Change()
+        EntVlPago = Funcion_ValidNumConta(EntVlPago)
+    End Sub
+    Private Sub ValorEntidad_Change()
+        ValorEntidad = Funcion_ValidNumConta(ValorEntidad)
+    End Sub
+    Private Sub ValorPatrono_Change()
+        ValorPatrono = Funcion_ValidNumConta(ValorPatrono)
+    End Sub
+    
+     '--- Eventos Click ---
+    Private Sub cmdAdd_Click()
+        cmdAdd.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            catDocLoad
+        cmdAdd.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub dataCatDoc_ItemClick(ByVal Item As MSComctlLib.ListItem)
+        executeLoadDoc dataCatDoc.SelectedItem
+    End Sub
+    Private Sub cmdDelete_Click()
+        cmdDelete.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            If mRbEmp = "" Then defRB Cedula
+            If mRbEmp = "Nothing" Then Exit Sub
+            Call EliminarDocumentosCarpetas(docData, mRbEmp)
+            cmdRefresh_Click
+        cmdDelete.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub cmdRefresh_Click()
+        cmdRefresh.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            LoadDocNovedades Codigo_Novedad, Cedula, docData, False
+        cmdRefresh.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_DblClick()
+        If docData.SelectedItem Is Nothing Then Exit Sub
+        openDoc docData.SelectedItem.ListSubItems(docData.ColumnHeaders("Ruta_Archivo").Index - 1)
+    End Sub
+    Private Sub cmdPdf_Click()
+        cmdPdf.BorderStyle = fmBorderStyleSingle
+        DoEvents
+            openMasiveDoc
+        cmdPdf.BorderStyle = fmBorderStyleNone
+        DoEvents
+    End Sub
+    Private Sub docData_ColumnClick(ByVal ColumnHeader As MSComctlLib.ColumnHeader)
+        executeColumnAction ColumnHeader.Key
+    End Sub
+    Private Sub LB_Auditoria_Click()
+        Dim CodNov As String
+        CodNov = "'" & Codigo_Novedad & "'"
+        Call InitialParam_AudNovedad("BD_Incapacidades", "Auditoria_Incapacidades", CodNov)
+    End Sub
+
+    '--- Eventos Key ---
+    Private Sub docData_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+        If KeyCode = vbKeyReturn Then
+            KeyCode = 0
+            Call docData_DblClick
+        End If
+    End Sub
+    
+    '--- Eventos BeforeUpdate ---
+    Private Sub FechaPago_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Funcion_DateBox(FechaPago) = "Err" Then FechaPago = Clear Else FechaPago = Funcion_DateBox(FechaPago)
+    End Sub
+    Private Sub Radicado_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Radicado <> "" And Radicado <> "INCAPACIDAD A CARGO DEL EMPLEADOR" Then
+            Estado_Incapacidad.Value = "RADICADO"
+        End If
+    End Sub
+
+    '--- Eventos botones del formulario
+    
+    Private Sub btnActualizar_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INCAPACIDADES", "MODIFICACION", "RADICACION")
+        If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    'Editar y Gestionar
+        Call Registrar_DocIncapacidades
+        Call Cargar_DocIncapacidades(Codigo_Novedad)
+        
+Final:
+    End Sub
+    Private Sub BtnEliminarBs_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INCAPACIDADES", "ELIMINAR")
+        If Not ActivePerm.ActivoPermiso("ELIMINAR REGISTRO") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    Dim Respuesta As VbMsgBoxResult
+    Respuesta = MsgBox("Seguro que desea eliminar la incapacidad " & Codigo_Novedad & "?", vbYesNo + vbQuestion, "Eliminar " & Codigo_Novedad)
+    If Respuesta = vbYes Then
+        PublicVariants_TipNovedad = "INCAPACIDAD"
+        Contraseña.Show
+        PublicVariants_TipNovedad = ""
+        Unload Me
+    End If
+Final:
+    End Sub
+    Private Sub BtnModBs_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INCAPACIDADES", "MODIFICACION", "BASICOS")
+        If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    ' --- Accion
+    PublicVariants_TipoRegistro = "Modificar"
+    Call Cargar_IncModificar
+    PublicVariants_TipoRegistro = ""
+    
+Final:
+    End Sub
+    Private Sub CadBtnActualizar_Click()
+    ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INCAPACIDADES", "MODIFICACION", "CONTABILIDAD")
+        If Not ActivePerm.ActivoPermiso("ACTUALIZAR") Then ' --- Permiso solicitado
+            MsgBox "Accion no permitida para el usuario activo.", vbCritical, "Usuario"
+            GoTo Final
+        End If
+    ' --- Final_Verificar permisos --- '
+    
+    If Nota_Cruce.Value <> "" Then
+        If Documentacion.Value <> "COMPLETA" Then
+            Documentacion.Value = "COMPLETA"
+        End If
+        If Estado_Incapacidad.Value <> "PAGADA" Then
+            Estado_Incapacidad.Value = "PAGADA"
+            Call btnActualizar_Click
+        End If
+    End If
+    
+        Call Registrar_CadIncapacidades
+        Call Cargar_CadIncapacidades(Detalle_Incapacidades.Codigo_Novedad)
+        
+Final:
+    End Sub
+'---------------------------------------------------------------
+'--- Fin Procedimientos de los controles del UserForm
+'---------------------------------------------------------------
+
+
+'---------------------------------------------------------------
+'--- Inicio Procedimientos privados del formulario
+'---------------------------------------------------------------
+    Private Sub InitialParam()
+        ' --- Inicio_Verificar permisos --- '
+        Call ParamPermiso("INCAPACIDADES", "MODIFICACION", "RADICACION")
+        If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+            Paginas.Pages(1).Visible = False
+        End If
+        Call ParamPermiso("INCAPACIDADES", "MODIFICACION", "CONTABILIDAD")
+        If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+            Paginas.Pages(2).Visible = False
+        End If
+        Call ParamPermiso("INCAPACIDADES", "DOCUMENTACION", ".")
+        If Not ActivePerm.ActivoPermiso("VISUALIZAR") Then ' --- Permiso solicitado
+            Paginas.Pages(3).Visible = False
+        End If
+        ' --- Final_Verificar permisos --- '
+Final:
+    
+        'Parametrización
+        Paginas.Value = 0
+        PublicVariants_TipNovedad = "INCAPACIDAD"
+
+        Call Listas_DetalleIncapacidades
+        Call Personalizar_DetalleNovedades
+        Call Enc_DocIncapacidades
+        Call Enc_CadIncapacidades
+    
+    End Sub
+    Private Sub catDocLoad()
+        Dim db As New CDataAccess
+        Dim rs As ADODB.Recordset
+        
+        db.Initialize RedDataBase("BD_Catalogos")
+        db.TableName = "TBcat_CategoriaDocumentos"
+        
+        Set rs = db.SelectQuery("Tipo_Novedad", "INCAPACIDAD")
+        
+        With dataCatDoc
+            .SmallIcons = icoList
+            .ColumnHeaders.Clear
+            .ColumnHeaders.Add , "Categoria", "Categoria", .Width
+            .ListItems.Clear
+            Do Until rs.EOF
+                .ListItems.Add Text:=rs.Fields("Categoria_Documento"), SmallIcon:="PDF"
+                rs.MoveNext
+            Loop
+                .ListItems.Add Key:="Cancelar", Text:="Cancelar"
+                .ListItems("Cancelar").ForeColor = 5188334
+                .ListItems("Cancelar").Bold = True
+                .Top = (frm_cmdActionDoc.Top - .Height) + 6
+                .Left = cmdAdd.Left - (.Width / 2)
+                .Visible = True
+                frmdataCatDoc.Visible = True
+        End With
+    End Sub
+    Private Sub executeLoadDoc(ByVal Key As String)
+        Select Case Key
+            Case "Cancelar"
+                GoTo Final
+            Case Else
+                importDocNovedad "INCAPACIDADES", Cedula, Codigo_Novedad, Key, "ED20261.0", True, , False
+                cmdRefresh_Click
+        End Select
+    
+Final:
+        dataCatDoc.Visible = False
+        frmdataCatDoc.Visible = False
+    End Sub
+    Private Sub openDoc(ByVal rtaBdoc As String)
+        Dim db As New CDataAccess
+        Dim rutacompleata As String, rutaemp As String
+        
+        If mRbEmp = "" Then defRB Cedula
+        If mRbEmp = "Nothing" Then Exit Sub
+
+        rutacompleata = mRbEmp & rtaBdoc
+
+    ' --- Verificar que exista la ruta
+        If Dir(rutacompleata) = "" Then
+                MsgBox "El archivo no existe: " & ruta, vbCritical
+                Exit Sub
+        End If
+    
+    ' --- Abrir archivo
+        Shell "explorer.exe """ & rutacompleata & """", vbNormalFocus
+    End Sub
+    
+    Private Sub defRB(ByVal nDoc As String)
+        mRbEmp = CDA_BuscarValores("BD_Empleados", _
+                                                                    "TB_SistemaEmpleados", _
+                                                                    nDoc, _
+                                                                    "Numero_Documento", _
+                                                                    "RutaBase_Documentacion")
+        
+        If mRbEmp = "Nothing" Then Exit Sub
+        
+        RedAcCnn
+        mRbEmp = RedAcceso & mRbEmp
+    End Sub
+    
+    Private Sub openMasiveDoc()
+        Dim i As Long
+        Dim rtaDoc As String
+        If docData.ListItems.Count < 0 Then Exit Sub
+        
+        For i = 1 To docData.ListItems.Count
+            If docData.ListItems(i).Checked = True Then
+                rtaDoc = docData.ListItems(i).ListSubItems((docData.ColumnHeaders("Ruta_Archivo").Index) - 1)
+                openDoc rtaDoc
+            End If
+        Next i
+    End Sub
+    
+    Private Sub executeColumnAction(ByVal Key As Variant)
+        With docData
+            Select Case Key
+                Case "Id"
+                    Dim i As Long
+                    Dim tf As Boolean
+                    For i = 1 To .ListItems.Count
+                            If .ListItems(i).Checked = True Then
+                                tf = True
+                                Exit For
+                            End If
+                    Next i
+                    For i = 1 To .ListItems.Count
+                            If tf Then .ListItems(i).Checked = False Else .ListItems(i).Checked = True
+                    Next i
+                Case Else
+                    .SortKey = .ColumnHeaders(Key).Index - 1
+                    If .SortOrder = lvwAscending Then
+                        .SortOrder = lvwDescending
+                    Else
+                        .SortOrder = lvwAscending
+                    End If
+                    .Sorted = True
+            End Select
+        End With
+    End Sub
+

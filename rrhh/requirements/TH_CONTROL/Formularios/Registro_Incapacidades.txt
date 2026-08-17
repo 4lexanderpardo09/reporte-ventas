@@ -1,0 +1,513 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Registro_Incapacidades 
+   Caption         =   "Incapacidades"
+   ClientHeight    =   7155
+   ClientLeft      =   120
+   ClientTop       =   468
+   ClientWidth     =   9828.001
+   OleObjectBlob   =   "Registro_Incapacidades.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Registro_Incapacidades"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+'========================================
+'--- PROCEDIMIENTOS DE INICIO
+'========================================
+Private mRefresh As Boolean
+
+'========================================
+'--- METODO PUBLICO
+'========================================
+Public Function RegiterIncapacidad() As Boolean
+    Me.Show vbModal
+        RegiterIncapacidad = mRefresh
+    Unload Me
+End Function
+
+
+' --- Procedimientos del formulario ---
+    Private Sub UserForm_Initialize()
+        InitialParam
+    End Sub
+    Private Sub InitialParam()
+        mRefresh = False
+        CargarComboBox TipInca, "BD_Catalogos", "TBcat_TipIncapacidad", "Tipo_Incapacidad", , False
+    End Sub
+'================================================================================================================================================================
+
+'========================================
+'--- EVENTOS DEL FORMULARIO
+'========================================
+
+' --- Controles del formulario ---
+    
+'--- Eventos Exit ---
+    Private Sub BtnEmpleados_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        LoadControlIcon bgcmd_Empleado, "cmdlupacounsultargreenbg(1)"
+    End Sub
+
+    Private Sub BtnDso_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        LoadControlIcon bgcmd_Diagnostico, "cmdlupacounsultargreenbg(1)"
+    End Sub
+
+    Private Sub Calendar_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        LoadControlIcon bgcmd_calendar, "cmdcalendargreenbg(1)"
+    End Sub
+    Private Sub Prorroga_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        lblProrroga.Font.Underline = False
+    End Sub
+    Private Sub BtnRegistro_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+        LoadControlIcon bgcmd_Registro, "bgcmdsavegreenmodel(1)"
+    End Sub
+    
+'--- Eventos Enter ---
+    Private Sub BtnEmpleados_Enter()
+        LoadControlIcon bgcmd_Empleado, "cmdlupacounsultarfocusgreenbg(1)"
+    End Sub
+    Private Sub BtnDso_Enter()
+        LoadControlIcon bgcmd_Diagnostico, "cmdlupacounsultarfocusgreenbg(1)"
+    End Sub
+    Private Sub Calendar_Enter()
+        LoadControlIcon bgcmd_calendar, "cmdcalendarfocusgreenbg(1)"
+    End Sub
+    Private Sub Prorroga_Enter()
+        lblProrroga.Font.Underline = True
+    End Sub
+    Private Sub BtnRegistro_Enter()
+        LoadControlIcon bgcmd_Registro, "bgcmdsavefocusgreenmodel(1)"
+    End Sub
+    
+'--- Eventos BeforeUpdate ---
+    Private Sub Cedula_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Cedula = "" Then
+            Nombre = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                Cedula, _
+                "TB_BasicosEmpleados", _
+                "Nombres", _
+                "Numero_Documento", _
+                nm)
+        
+        If ok Then
+            Cedula = PublicVariants_TempValue
+            Nombre = nm
+            TipInca.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Cedula
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Numero_Documento", _
+                                            "Numero_Documento", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Nombres"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Cedula = ReturnValue
+                Nombre = nm(0)
+                TipInca.SetFocus
+            Else
+                Cedula = Clear
+                Nombre = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub Nombre_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Nombre = "" Then
+            Cedula = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Empleados", _
+                Nombre, _
+                "TB_BasicosEmpleados", _
+                "Numero_Documento", _
+                "Nombres", _
+                nm)
+        
+        If ok Then
+            Cedula = nm
+            Nombre = PublicVariants_TempValue
+            TipInca.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Número Documento", "Nombres"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = Nombre
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Empleados", _
+                                            "TB_BasicosEmpleados", _
+                                            "Nombres", _
+                                            "Nombres", _
+                                            Array( _
+                                            Array("Numero_Documento", 80), _
+                                            Array("Nombres", 250)), _
+                                            Array("Numero_Documento"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Cedula = nm(0)
+                Nombre = ReturnValue
+                TipInca.SetFocus
+            Else
+                Cedula = Clear
+                Nombre = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub Diagnostico_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If Diagnostico = "" Then
+            NmDiagnostico = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                Diagnostico, _
+                "TBcat_DiagnosticosINC", _
+                "Nombre_Diagnostico", _
+                "Codigo_Diagnostico", _
+                nm)
+        
+        If ok Then
+            Diagnostico = PublicVariants_TempValue
+            NmDiagnostico = nm
+            Prorroga.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro1 = Diagnostico
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_DiagnosticosINC", _
+                                            "Codigo_Diagnostico", _
+                                            "Codigo_Diagnostico", _
+                                            Array( _
+                                            Array("Codigo_Diagnostico", 80), _
+                                            Array("Nombre_Diagnostico", 250)), _
+                                            Array("Nombre_Diagnostico"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Diagnostico = ReturnValue
+                NmDiagnostico = nm(0)
+                Prorroga.SetFocus
+            Else
+                Diagnostico = Clear
+                NmDiagnostico = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub NmDiagnostico_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If NmDiagnostico = "" Then
+            Diagnostico = Clear
+            Exit Sub
+        End If
+        
+        Dim ok As Boolean
+        Dim ActivC As Variant
+        Dim nm As Variant
+        
+        ok = ResolveLookupValue( _
+                "BD_Catalogos", _
+                NmDiagnostico, _
+                "TBcat_DiagnosticosINC", _
+                "Codigo_Diagnostico", _
+                "Nombre_Diagnostico", _
+                nm)
+        
+        If ok Then
+            Diagnostico = nm
+            NmDiagnostico = PublicVariants_TempValue
+            Prorroga.SetFocus
+        Else
+            Dim ReturnValue  As String
+            Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+            If PublicVariants_Condicional = 0 Then LookupForm.txtFiltro2 = NmDiagnostico
+    
+            ReturnValue = LookupForm.GetValueLookupForm( _
+                                            "BD_Catalogos", _
+                                            "TBcat_DiagnosticosINC", _
+                                            "Nombre_Diagnostico", _
+                                            "Nombre_Diagnostico", _
+                                            Array( _
+                                            Array("Codigo_Diagnostico", 80), _
+                                            Array("Nombre_Diagnostico", 250)), _
+                                            Array("Codigo_Diagnostico"), _
+                                            nm)
+                                            
+            If Trim(ReturnValue) <> "" Then
+                Diagnostico = nm(0)
+                NmDiagnostico = ReturnValue
+                Prorroga.SetFocus
+            Else
+                Diagnostico = Clear
+                NmDiagnostico = Clear
+                Cancel = True
+            End If
+        End If
+    End Sub
+    Private Sub Dias_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        If FechaIn.Text <> "" And Dias.Value <> "" Then
+            FechaFn.Text = CDate(FechaIn) + Dias - 1
+        End If
+    End Sub
+    Private Sub FechaIn_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+        Dim exFe As Boolean
+        FechaIn = Funcion_DateBox(FechaIn, exFe)
+        Cancel = exFe
+        If Not exFe Then Dias.SetFocus
+    End Sub
+
+'--- Eventos change ---
+    Private Sub Cedula_Change()
+        Cedula = Validacion_SoloNumero(Cedula)
+        If Cedula.Value <> "" Then lblctCedula.Visible = False Else lblctCedula.Visible = True
+    End Sub
+    
+    Private Sub Concepto_Change()
+        Concepto = UCase(Concepto)
+        If Concepto.Value <> "" Then lblctConcepto.Visible = False Else lblctConcepto.Visible = True
+    End Sub
+    
+    Private Sub Diagnostico_Change()
+        Diagnostico = UCase(Diagnostico)
+        If Diagnostico.Value <> "" Then lblctCodigoDiagnostico.Visible = False Else lblctCodigoDiagnostico.Visible = True
+    End Sub
+    Private Sub FechaIn_Change()
+         If FechaIn.Value <> "" Then lblctFechaIn.Visible = False Else lblctFechaIn.Visible = True
+    End Sub
+    Private Sub Prorroga_Change()
+        TogleProrroga Not Prorroga.Value
+    End Sub
+    Private Sub Prorro_Change()
+        If Prorro.Value = "" Then
+            Prorro.MatchRequired = False
+         Else
+            Prorro.MatchRequired = True
+        End If
+    End Sub
+    Private Sub TipInca_Change()
+        If TipInca.Value = "" Then
+            TipInca.MatchRequired = False
+            lblctTipInca.Visible = True
+         Else
+            TipInca.MatchRequired = True
+            TipInca.BackColor = VBA.RGB(255, 255, 255)
+             lblctTipInca.Visible = False
+        End If
+    End Sub
+    Private Sub Dias_Change()
+        Dias = Validacion_SoloNumero(Dias)
+        If Dias.Value <> "" Then lblctDias.Visible = False Else lblctDias.Visible = True
+        If Dias > 180 Then
+            Dias = Clear
+        End If
+    End Sub
+    Private Sub FechaFn_Change()
+        If FechaFn.Value <> "" Then lblctFechaFn.Visible = False Else lblctFechaFn.Visible = True
+    End Sub
+    Private Sub NmDiagnostico_Change()
+        If NmDiagnostico.Value <> "" Then lblctNombreDiagnostico.Visible = False Else lblctNombreDiagnostico.Visible = True
+    End Sub
+    Private Sub Nombre_Change()
+        If Nombre.Value <> "" Then lblctNombres.Visible = False Else lblctNombres.Visible = True
+    End Sub
+    
+'--- Eventos Click NO botones ---
+    Private Sub lblctNombreDiagnostico_Click()
+        NmDiagnostico.SetFocus
+    End Sub
+    Private Sub lblctNombres_Click()
+        Nombre.SetFocus
+    End Sub
+    Private Sub lblctTipInca_Click()
+        TipInca.SetFocus
+    End Sub
+    Private Sub lblctCedula_Click()
+        Cedula.SetFocus
+    End Sub
+    Private Sub lblctCodigoDiagnostico_Click()
+        Diagnostico.SetFocus
+    End Sub
+    Private Sub lblctConcepto_Click()
+        Concepto.SetFocus
+    End Sub
+    Private Sub lblctDias_Click()
+        Dias.SetFocus
+    End Sub
+    Private Sub lblctFechaFn_Click()
+        FechaFn.SetFocus
+    End Sub
+    Private Sub lblctFechaIn_Click()
+        FechaIn.SetFocus
+    End Sub
+
+'--- Botones "cmd" ---
+    Private Sub BtnDso_Click()
+        Dim ReturnValue  As String
+        Dim nm As Variant
+        
+        Call lkpStandar(Array("Codigo de Diagnostico", "Nombre de Diagnostico"), 450, 350, 2)
+
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Catalogos", _
+                                        "TBcat_DiagnosticosINC", _
+                                        "Codigo_Diagnostico", _
+                                        "Codigo_Diagnostico", _
+                                        Array( _
+                                        Array("Codigo_Diagnostico", 80), _
+                                        Array("Nombre_Diagnostico", 250)), _
+                                        Array("Nombre_Diagnostico"), _
+                                        nm)
+        
+        If Trim(ReturnValue) <> "" Then
+            Diagnostico = ReturnValue
+            NmDiagnostico = nm(0)
+            Prorroga.SetFocus
+        End If
+    End Sub
+    Private Sub BtnEmpleados_Click()
+        Dim ReturnValue  As String
+        Dim nm As Variant
+        
+        Call lkpStandar(Array("Numero de Documento", "Nombres"), 450, 350, 2)
+        
+        ReturnValue = LookupForm.GetValueLookupForm( _
+                                        "BD_Empleados", _
+                                        "TB_BasicosEmpleados", _
+                                        "Numero_Documento", _
+                                        "Numero_Documento", _
+                                        Array( _
+                                        Array("Numero_Documento", 80), _
+                                        Array("Nombres", 250)), _
+                                        Array("Nombres"), _
+                                        nm)
+                                        
+        If Trim(ReturnValue) <> "" Then
+            Cedula = ReturnValue
+            Nombre = nm(0)
+            
+            TipInca.SetFocus
+        End If
+    End Sub
+    Private Sub BtnRegistro_Click()
+        Dim controls As Variant
+        
+        contl = Array(Array(Cedula, lblCedula), _
+                                Array(Nombre, lblNombres), _
+                                Array(TipInca, lblTipinca), _
+                                Array(FechaIn, lblFechaIn), _
+                                Array(Dias, lblDias), _
+                                Array(FechaFn, lblFechaFn), _
+                                Array(Diagnostico, lblDiagnostico), _
+                                Array(NmDiagnostico, lblNombreDiagnostico))
+        
+        validEmptyReg contl
+
+        If PublicVariants_ContadorUniversal > 0 Then GoTo Final
+        
+        RegistroIncapacidades GenerarCodigo_Novedad("INCAPACIDADES")
+        mRefresh = True
+        Me.Hide
+Final:
+    
+    End Sub
+    Private Sub Calendar_Click()
+        Dim Fecha As Date
+        Dim TopF As Long, LeftF As Long
+        TopF = Me.Top + (FechaIn.Top + (FechaIn.Height * 2))
+        LeftF = Me.Left + FechaIn.Left
+        Fecha = CalendarForm.GetDate(PositionTop:=TopF, _
+                                                                    PositionLeft:=LeftF, _
+                                                                    HeaderColor:=2317597, _
+                                                                    HeaderFontColor:=vbWhite)
+        If Fecha > 1 / 1 / 2024 Then
+            FechaIn.Value = Fecha
+            Dias.SetFocus
+        End If
+    End Sub
+    Private Sub cmddrop_TipInca_Click()
+        TipInca.DropDown
+    End Sub
+    Private Sub bgckProrroga_Click()
+        TogleProrroga Prorroga.Value
+        Prorroga.Value = Not Prorroga.Value
+    End Sub
+    Private Sub lblProrroga_Click()
+        TogleProrroga Prorroga.Value
+        Prorroga.Value = Not Prorroga.Value
+    End Sub
+    Private Sub bgcmd_calendar_Click()
+        Calendar.SetFocus
+        DoEvents
+        Calendar_Click
+    End Sub
+    Private Sub bgcmd_Diagnostico_Click()
+        BtnDso.SetFocus
+        DoEvents
+        BtnDso_Click
+    End Sub
+    Private Sub bgcmd_Empleado_Click()
+        BtnEmpleados.SetFocus
+        DoEvents
+        BtnEmpleados_Click
+    End Sub
+    Private Sub lblcmd_Registro_Click()
+        BtnRegistro.SetFocus
+        DoEvents
+        BtnRegistro_Click
+    End Sub
+
+
+'===============================================
+'--- PROCEDIMIENTOS PRIVADOS DEL FORMULARIO
+'===============================================
+
+' --- Procedimientos privados del formulario ---
+    Private Sub TogleProrroga(ByVal status As Boolean)
+        If status Then
+            LoadControlIcon bgckProrroga, "ckfalsegraymodel(1)"
+        Else
+            LoadControlIcon bgckProrroga, "cktruegreenmodel(1)"
+        End If
+    End Sub
+
+
+
+
+
+
+
+

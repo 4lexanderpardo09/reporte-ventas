@@ -1,0 +1,157 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Login 
+   Caption         =   "Haeppy_THControl_Login"
+   ClientHeight    =   8265.001
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   13440
+   OleObjectBlob   =   "Login.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "Login"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+
+
+' --- Inicio Procedimientos UserForm ---
+Private Sub UserForm_Initialize()
+    Call InicialParam
+End Sub
+Private Sub UserForm_Activate()
+    APIWindowsShow Me
+    MaxFrm Me
+    APIWindowResizable Me
+End Sub
+Private Sub UserForm_Resize()
+    ResizeForm
+End Sub
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If CloseMode = vbFormControlMenu Then
+        Cancel = True
+    End If
+End Sub
+' --- Fin Procedimientos UserForm ---
+
+'--- Inicio Parametrización del formulario ---
+Private Sub LB_Borde1_Click()
+    Call Btn_Entrar_Click
+End Sub
+Private Sub LB_Borde2_Click()
+    Call Btn_Cancelar_Click
+End Sub
+
+Private Sub Usuario_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim Err As Boolean
+    Validar_Usuario Err
+    If Err Then Cancel = True
+End Sub
+Private Sub Btn_Entrar_Click()
+    LB_Borde1.BorderStyle = fmBorderStyleSingle
+    DoEvents
+            Validar_Contraseña
+    LB_Borde1.BorderStyle = fmBorderStyleNone
+    DoEvents
+End Sub
+Private Sub Btn_Entrar_Enter()
+    If LB_Borde1.BorderStyle = fmBorderStyleNone Then LB_Borde1.BorderStyle = fmBorderStyleSingle Else LB_Borde1.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub Btn_Entrar_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If LB_Borde1.BorderStyle = fmBorderStyleNone Then LB_Borde1.BorderStyle = fmBorderStyleSingle Else LB_Borde1.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub Btn_Cancelar_Enter()
+    If LB_Borde2.BorderStyle = fmBorderStyleNone Then LB_Borde2.BorderStyle = fmBorderStyleSingle Else LB_Borde2.BorderStyle = fmBorderStyleNone
+End Sub
+Private Sub Btn_Cancelar_Exit(ByVal Cancel As MSForms.ReturnBoolean)
+    If LB_Borde2.BorderStyle = fmBorderStyleNone Then LB_Borde2.BorderStyle = fmBorderStyleSingle Else LB_Borde2.BorderStyle = fmBorderStyleNone
+End Sub
+'--- Fin Parametrización del formulario ---
+
+'--- Inicio Procedimientos de accion del formulario ---
+Private Sub Btn_Cancelar_Click()
+LB_Borde1.BorderStyle = fmBorderStyleSingle
+DoEvents
+If Application.Visible = False Then Application.Visible = True
+wsRoot.Activate
+ThisWorkbook.Save
+ThisWorkbook.Close
+Me.Hide
+End Sub
+
+Private Sub Lb_mostrar_Click()
+If Contraseña.PasswordChar = Empty Then Contraseña.PasswordChar = "•" Else Contraseña.PasswordChar = Empty
+End Sub
+
+Private Sub Contraseña_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    If Contraseña = Empty Then Exit Sub
+    On Error Resume Next
+        Call BD_ConectarUsuarios
+        Dim rs As ADODB.Recordset
+        Dim SQL As String
+        Set rs = New ADODB.Recordset
+        SQL = Contraseña
+        rs.Open SQL, Cnn_Usuarios, adOpenStatic, adLockReadOnly
+        Contraseña = rs.Fields(0)
+    On Error GoTo 0
+End Sub
+'--- Fin Procedimientos de accion del formulario ---
+
+
+'--- Inicio Procedimientos privados del formulario ---
+Private Sub InicialParam()
+    Dim Bg, Fg, FgX, Bc1, Bc2, BgUs As Variant
+    Bg = VBA.RGB(45, 50, 80)
+    Fg = VBA.RGB(192, 202, 210)
+    FgX = VBA.RGB(238, 42, 79)
+    Bc1 = VBA.RGB(242, 242, 242)
+    Bc2 = VBA.RGB(249, 193, 185)
+    BgUs = VBA.RGB(56, 56, 56)
+    LB_Borde1.BorderColor = Bc1
+    LB_Borde2.BorderColor = Bc2
+'    LB_LoginData.ForeColor = Fg
+    LB_LoginData = PublicVariants_SysVersion
+    
+    
+End Sub
+
+Private Sub ResizeForm()
+    BackGround.Left = (Me.Width / 2) - (BackGround.Width / 2)
+    BackGround.Top = (Me.Height / 2) - ((BackGround.Height / 2) + 36)
+    
+    Usuario.Left = BackGround.Left + 78
+    Usuario.Top = BackGround.Top + 172
+    
+    Contraseña.Left = BackGround.Left + 78
+    Contraseña.Top = BackGround.Top + 219
+    
+    Lb_Mostrar.Left = BackGround.Left + 260
+    Lb_Mostrar.Top = BackGround.Top + 225
+
+    LB_Borde1.Left = BackGround.Left + 69
+    LB_Borde1.Top = BackGround.Top + 282
+    
+    LB_Borde2.Left = BackGround.Left + 185
+    LB_Borde2.Top = BackGround.Top + 282
+
+    Btn_Entrar.Left = BackGround.Left + 54
+    Btn_Entrar.Top = BackGround.Top + 270
+    
+    Btn_Cancelar.Left = BackGround.Left + 176
+    Btn_Cancelar.Top = BackGround.Top + 270
+    
+    Iv1.Left = BackGround.Left + 50
+    Iv1.Top = BackGround.Top + 264
+    Iv2.Left = BackGround.Left + 60
+    Iv2.Top = BackGround.Top + 264
+    Iv3.Left = BackGround.Left + 171
+    Iv3.Top = BackGround.Top + 264
+    iv4.Left = BackGround.Left + 60
+    iv4.Top = BackGround.Top + 306
+    Iv5.Left = BackGround.Left + 287
+    Iv5.Top = BackGround.Top + 264
+
+    LB_LoginData.Left = (Me.Width - LB_LoginData.Width) - 24
+    LB_LoginData.Top = (Me.Height - LB_LoginData.Height) - 36
+
+End Sub

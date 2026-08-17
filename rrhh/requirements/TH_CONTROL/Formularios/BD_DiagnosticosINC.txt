@@ -1,0 +1,32 @@
+Private Sub BtnBuscar_Click()
+Call BuscarDiagnosticosINC
+End Sub
+Private Sub BtnVaciar_Click()
+
+Cod_Dso = Clear
+Nm_Dso = Clear
+
+Call BtnBuscar_Click
+
+End Sub
+
+Private Sub Cod_Dso_Change()
+Cod_Dso = UCase(Cod_Dso)
+End Sub
+
+Private Sub Datos_DblClick()
+If Datos.SelectedItem.Index > -1 Then
+    Registro_Incapacidades.Diagnostico = Datos.ListItems(Datos.SelectedItem.Index).SubItems(1)
+    Registro_Incapacidades.NmDiagnostico = Datos.ListItems(Datos.SelectedItem.Index).SubItems(2)
+    Unload Me
+End If
+End Sub
+
+Private Sub Nm_Dso_Change()
+Nm_Dso = UCase(Nm_Dso)
+End Sub
+
+Private Sub UserForm_Initialize()
+Call EncDiagnosticosINC
+Call CargarDiagnosticosINC
+End Sub

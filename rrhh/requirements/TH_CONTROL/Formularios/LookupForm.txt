@@ -1,0 +1,280 @@
+VERSION 5.00
+Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} LookupForm 
+   ClientHeight    =   5850
+   ClientLeft      =   108
+   ClientTop       =   456
+   ClientWidth     =   3300
+   OleObjectBlob   =   "LookupForm.frx":0000
+   StartUpPosition =   1  'Centrar en propietario
+End
+Attribute VB_Name = "LookupForm"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+' ------------------------------------------------
+' ---  Variantes Internas del formulario
+' ------------------------------------------------
+Private mDataBase  As String
+Private mTable As String
+Private mKeyField As String
+Private mReturnField As String
+Private mColumns As Variant
+Private mResult As String
+Private mAditionalResults As Variant
+Private mSQL As String
+
+' ------------------------------------------------
+' ---  Inicio del formulario
+' ------------------------------------------------
+
+' --------------------------------------------------
+' ---  Método público: el corazón del sistema
+' --------------------------------------------------
+
+Public Function GetValueLookupForm( _
+    ByRef DataName As String, _
+    ByRef TableName As String, _
+    ByRef KeyField As String, _
+    ByRef ReturnField As String, _
+    ByRef Columns As Variant, _
+    Optional ReturnAditionals As Variant, _
+    Optional AditionalResults As Variant) As String
+
+    mDataBase = DataName
+    mTable = TableName
+    mKeyField = KeyField
+    mReturnField = ReturnField
+    mColumns = Columns
+    mResult = ""
+
+    If Not IsMissing(ReturnAditionals) Then
+        mAditionalResults = ReturnAditionals
+    End If
+
+    Call ConfigurarListView
+    Call CargarDatos
+    cmdConsulta_Click
+    
+    Me.Show vbModal
+    GetValueLookupForm = mResult
+    AditionalResults = mAditionalResults
+    Unload Me
+End Function
+
+' ------------------------------------------------
+' ---  Accion de botones frm ActionButtons
+' ------------------------------------------------
+Public Property Get AdditionalResults() As Variant
+    AdditionalResults = mAditionalResults
+End Property
+Private Sub cmdConsulta_Click()
+    cmdConsulta.Visible = False
+    DoEvents
+
+    Dim db As New CDataAccess
+    Dim rs As ADODB.Recordset
+    Dim filtrosTXT As Variant
+    Dim valoresBusqueda() As Variant
+    Dim camposBusqueda() As Variant
+    Dim i As Integer
+
+    db.Initialize RedDataBase(mDataBase)
+
+    ' TextBox disponibles (máx 4)
+    filtrosTXT = Array(txtFiltro1, txtFiltro2, txtFiltro3, txtFiltro4)
+
+    ' Inicializar arrays con el MISMO tamaño
+    ReDim valoresBusqueda(LBound(mColumns) To UBound(mColumns))
+    ReDim camposBusqueda(LBound(mColumns) To UBound(mColumns))
+
+    ' Alineación estricta campo ? valor
+    For i = LBound(mColumns) To UBound(mColumns)
+
+        camposBusqueda(i) = mColumns(i)(0) ' Campo BD
+
+        If i <= UBound(filtrosTXT) Then
+            valoresBusqueda(i) = Trim(filtrosTXT(i).Text)
+        Else
+            valoresBusqueda(i) = ""
+        End If
+
+    Next i
+
+    Set rs = db.ExecuteSQL(mSQL)
+
+    If rs.EOF Then GoTo ExitClean
+
+    Call FiltrarRecordsetEnListView( _
+        rs, _
+        lvData, _
+        camposBusqueda, _
+        valoresBusqueda, _
+        False _
+    )
+
+ExitClean:
+    If Not rs Is Nothing Then
+        If rs.State = adStateOpen Then rs.Close
+    End If
+    Set rs = Nothing
+    db.CloseBD
+
+    cmdConsulta.Visible = True
+    DoEvents
+End Sub
+Private Sub cmdLimpiar_Click()
+cmdLimpiar.Visible = False
+DoEvents
+    If txtFiltro1.Visible = True And txtFiltro1.Locked = False Then txtFiltro1 = Clear
+    If txtFiltro2.Visible = True And txtFiltro2.Locked = False Then txtFiltro2 = Clear
+    If txtFiltro3.Visible = True And txtFiltro3.Locked = False Then txtFiltro3 = Clear
+    If txtFiltro4.Visible = True And txtFiltro4.Locked = False Then txtFiltro4 = Clear
+    Call cmdConsulta_Click
+cmdLimpiar.Visible = True
+DoEvents
+End Sub
+Private Sub cmdCerrar_Click()
+cmdCerrar.Visible = False
+DoEvents
+    Unload Me
+cmdCerrar.Visible = True
+DoEvents
+End Sub
+' -------------------------
+' ---  Accion del lvData
+' -------------------------
+
+Private Sub lvData_DblClick()
+    Dim i As Long
+    Dim arr() As Variant
+
+    With lvData
+        If .SelectedItem Is Nothing Then Exit Sub
+        
+        ' --- Resultado principal
+        If .ColumnHeaders(1).Key = mKeyField Then
+            mResult = .SelectedItem.Text
+        Else
+            mResult = .ListItems(.SelectedItem.Index). _
+                      ListSubItems(.ColumnHeaders(mKeyField).Index - 1)
+        End If
+        
+        ' --- Resultados adicionales
+        
+        If IsArray(mAditionalResults) Then
+            ReDim arr(LBound(mAditionalResults) To UBound(mAditionalResults))
+            For i = LBound(mAditionalResults) To UBound(mAditionalResults)
+                
+                
+                If .ColumnHeaders(1).Key = mAditionalResults(i) Then
+                    arr(i) = .SelectedItem.Text
+                Else
+                arr(i) = .ListItems(.SelectedItem.Index). _
+                         ListSubItems(.ColumnHeaders(mAditionalResults(i)).Index - 1)
+                End If
+            Next i
+            mAditionalResults = arr
+        End If
+    End With
+
+    Me.Hide
+
+End Sub
+
+
+Private Sub lvData_KeyDown(KeyCode As Integer, ByVal Shift As Integer)
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        Call lvData_DblClick
+    End If
+End Sub
+
+' ------------------------------------------------
+' ---  Procedimientos parametrizados
+' ------------------------------------------------
+Private Sub ConfigurarListView()
+    Dim i As Long
+    Dim colName As String
+    Dim colWidth As Long
+
+    
+    '--- Validaciones
+    If IsEmpty(mColumns) Then Exit Sub
+    If Not IsArray(mColumns) Then Exit Sub
+    
+    With lvData
+        '--- Configuración base
+        .View = lvwReport
+        .Gridlines = True
+        .FullRowSelect = True
+        .HideSelection = False
+        .LabelEdit = lvwManual
+        
+        '--- Limpieza
+        .ListItems.Clear
+        .ColumnHeaders.Clear
+        
+        '--- Crear columnas dinámicamente
+        For i = LBound(mColumns) To UBound(mColumns)
+            colName = mColumns(i)(0)
+            colWidth = mColumns(i)(1)
+            .ColumnHeaders.Add _
+                Key:=colName, _
+                Text:=colName, _
+                Width:=colWidth
+        Next i
+    End With
+End Sub
+Private Sub CargarDatos()
+    Dim db As New CDataAccess
+    Dim rs As ADODB.Recordset
+    Dim columsSQL As String, colName As String
+    Dim itm As ListItem
+    Dim i As Integer
+    
+    db.Initialize RedDataBase(mDataBase)
+    
+    For i = LBound(mColumns) To UBound(mColumns)
+        colName = mColumns(i)(0)
+        If columsSQL <> "" Then columsSQL = columsSQL & ", " & colName Else columsSQL = colName
+    Next i
+    
+    mSQL = "SELECT " & columsSQL & " FROM " & mTable
+    
+    Set rs = db.ExecuteSQL(mSQL)
+
+    If rs.EOF Then GoTo ExitClean
+    Do While Not rs.EOF
+        Set itm = lvData.ListItems.Add(Text:=Nz(rs.Fields(0), ""))
+        For i = 1 To rs.Fields.Count - 1
+            itm.ListSubItems.Add , , Nz(rs.Fields(i), "")
+        Next i
+        rs.MoveNext
+    Loop
+    
+ExitClean:
+    If Not rs Is Nothing Then
+        If rs.State = adStateOpen Then rs.Close
+    End If
+    Set rs = Nothing
+    db.CloseBD
+End Sub
+
+Private Sub txtFiltro1_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    cmdConsulta_Click
+    lvData.SetFocus
+End Sub
+Private Sub txtFiltro2_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    cmdConsulta_Click
+     lvData.SetFocus
+End Sub
+Private Sub txtFiltro3_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    cmdConsulta_Click
+     lvData.SetFocus
+End Sub
+Private Sub txtFiltro4_BeforeUpdate(ByVal Cancel As MSForms.ReturnBoolean)
+    cmdConsulta_Click
+     lvData.SetFocus
+End Sub
+
