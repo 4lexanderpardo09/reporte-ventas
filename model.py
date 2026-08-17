@@ -78,6 +78,7 @@ class ExcelProcessor:
             'VENTAS BRILLA': safe_get(pivot2, 'VENTAS BRILLA'),
             'VENTAS SISTECREDITO': safe_get(pivot2, 'VENTAS SISTECREDITO'),
             'VENTAS ADDI': safe_get(pivot2, 'VENTAS ADDI'),
+            'VENTAS ALCANOS': safe_get(pivot2, 'VENTAS ALCANOS'),
             '_debug_formapago_cols': formapago_cols,  # Para diagnóstico
         }
 
@@ -166,7 +167,8 @@ class ExcelProcessor:
             'FINANSUENOS': 8,
             'VENTAS BRILLA': 12,
             'VENTAS SISTECREDITO': 13,
-            'VENTAS ADDI': 14
+            'VENTAS ADDI': 14,
+            'VENTAS ALCANOS': 15
         }
 
         # Data starts 1 row AFTER the header? Original script:

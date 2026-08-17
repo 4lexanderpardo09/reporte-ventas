@@ -1,27 +1,52 @@
-# Python
+# === Python ===
 __pycache__/
 *.py[cod]
 *.pyo
-*.egg-info/
-dist/
-build/
+*$py.class
+*.so
 *.egg
+*.egg-info/
+.eggs/
 
-# Virtual environment
+# Entornos virtuales
 venv/
 env/
-.env
+.venv/
+ENV/
 
-# PyInstaller
+# Distribución / empaquetado
+build/
+dist/
 *.spec
 
-# IDE
+# Cachés y cobertura
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.coverage.*
+
+# Logs
+*.log
+logs/
+
+# === Variables de entorno (contienen secretos) ===
+.env
+.env.*
+!.env.example
+
+# === Streamlit ===
+.streamlit/
+*.streamlit/
+
+# === IDE / editores ===
 .vscode/
 .idea/
+*.swp
+*.swo
 
-# OS
+# === Sistema operativo ===
 Thumbs.db
 .DS_Store
-
-# Streamlit
-.streamlit/secrets.toml
+Desktop.ini
